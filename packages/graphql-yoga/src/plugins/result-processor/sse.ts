@@ -69,7 +69,8 @@ export function getSSEProcessor(): ResultProcessor {
             if (result.value != null) {
               controller.enqueue(textEncoder.encode(`event: next\n`));
               const chunk = serializedResultToString(
-                jsonStringifyResultWithoutInternals(result.value),
+                jsonStringifyResultWithoutInternals(result.value, fetchAPI),
+                fetchAPI,
               );
               controller.enqueue(textEncoder.encode(`data: ${chunk}\n\n`));
             }

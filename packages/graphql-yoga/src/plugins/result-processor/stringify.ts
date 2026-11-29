@@ -1,14 +1,17 @@
 import { GraphQLError } from 'graphql';
 import { getSchemaCoordinate } from '@graphql-tools/utils';
 import { isGraphQLError, withSchemaCoordinate } from '../../error.js';
-import type { MaybeArray } from '../../types.js';
+import type { FetchAPI, MaybeArray } from '../../types.js';
 import type { ExecutionResultWithSerializer } from '../types.js';
 
-const textDecoder = new TextDecoder();
-
 // Serializers may return the UTF-8 encoded JSON text; decode where a string is needed.
-export function serializedResultToString(serialized: string | Uint8Array): string {
-  return typeof serialized === 'string' ? serialized : textDecoder.decode(serialized);
+export function serializedResultToString(
+  serialized: string | Uint8Array,
+  fetchAPI: Pick<FetchAPI, 'TextDecoder'>,
+): string {
+  return typeof serialized === 'string'
+    ? serialized
+    : new fetchAPI.TextDecoder().decode(serialized);
 }
 
 function stringifyOne(result: ExecutionResultWithSerializer): string | Uint8Array {
@@ -21,9 +24,10 @@ function stringifyOne(result: ExecutionResultWithSerializer): string | Uint8Arra
 // A single result is returned as the serializer produced it (string or bytes).
 export function jsonStringifyResultWithoutInternals(
   result: MaybeArray<ExecutionResultWithSerializer>,
+  fetchAPI: Pick<FetchAPI, 'TextDecoder'>,
 ): string | Uint8Array {
   if (Array.isArray(result)) {
-    return `[${result.map(r => serializedResultToString(stringifyOne(r))).join(',')}]`;
+    return `[${result.map(r => serializedResultToString(stringifyOne(r), fetchAPI)).join(',')}]`;
   }
   return stringifyOne(result);
 }

@@ -1,6 +1,7 @@
 import type { Plugin } from '../src/plugins/types';
 import { createSchema } from '../src/schema';
 import { createYoga } from '../src/server';
+import type { FetchAPI } from '../src/types';
 
 const encoder = new TextEncoder();
 const schema = createSchema({
@@ -13,14 +14,14 @@ const schema = createSchema({
 
 function withSerializer(
   stringify: (result: unknown) => string | Uint8Array,
-  opts: { batching?: boolean } = {},
+  opts: { batching?: boolean; fetchAPI?: Partial<FetchAPI> } = {},
 ) {
   const plugin: Plugin = {
     onExecute({ setExecuteFn }) {
       setExecuteFn((async () => ({ data: { hello: 'plain' }, stringify })) as never);
     },
   };
-  return createYoga({ schema, plugins: [plugin], batching: opts.batching });
+  return createYoga({ schema, plugins: [plugin], ...opts });
 }
 
 const post = (yoga: ReturnType<typeof createYoga>, body: unknown, accept?: string) =>
@@ -87,6 +88,26 @@ describe('bytes serializer', () => {
     const text = await res.text();
     expect(text).toContain(`event: next\ndata: ${json}\n\n`);
   });
+
+  it.each(['batch', 'event-stream'])(
+    '%s: uses the configured fetchAPI decoder for serializer bytes',
+    async mode => {
+      class CustomTextDecoder extends TextDecoder {}
+      const decode = jest.spyOn(CustomTextDecoder.prototype, 'decode');
+      const yoga = withSerializer(() => bytes, {
+        batching: mode === 'batch',
+        fetchAPI: { TextDecoder: CustomTextDecoder },
+      });
+      const operation = { query: '{ hello }' };
+      const res = await post(
+        yoga,
+        mode === 'batch' ? [operation] : operation,
+        mode === 'event-stream' ? 'text/event-stream' : undefined,
+      );
+      expect(await res.text()).toContain(json);
+      expect(decode).toHaveBeenCalledWith(bytes);
+    },
+  );
 
   it('multipart: chunk bytes are not re-encoded and length matches', async () => {
     const yoga = withSerializer(() => bytes);
