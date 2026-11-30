@@ -1,4 +1,5 @@
 import type { DocumentNode, ExecutionArgs, ExecutionResult } from 'graphql';
+import { getOperationAST } from 'graphql';
 import type { CompiledQuery, CompilerOptions } from 'graphql-jit';
 import { compileQuery, isCompiledQuery } from 'graphql-jit';
 import type { Plugin } from '@envelop/core';
@@ -50,9 +51,34 @@ export const useGraphQlJit = (
 
   const jitCacheByDocument = new WeakMap<DocumentNode, Map<string, JITCacheEntry>>();
 
+  function compile(args: ExecutionArgs): JITCacheEntry {
+    const compilationResult = compileQuery(
+      args.schema,
+      args.document,
+      args.operationName ?? undefined,
+      compilerOptions,
+    );
+
+    if (isCompiledQuery(compilationResult)) {
+      return compilationResult;
+    }
+    if (pluginOptions?.onError) {
+      pluginOptions.onError(compilationResult);
+    } else {
+      log.error({ errors: compilationResult.errors });
+    }
+    return {
+      query: () => compilationResult,
+      stringify: r => JSON.stringify(r),
+    };
+  }
+
   function getCacheEntry(args: ExecutionArgs): JITCacheEntry {
-    let cacheEntry: JITCacheEntry | undefined;
-    const operationName = args.operationName ?? '';
+    const operation = getOperationAST(args.document, args.operationName);
+    if (!operation) {
+      return compile(args);
+    }
+    const operationName = operation.name?.value ?? '';
 
     let cacheByOperationName = jitCacheByDocument.get(args.document);
     if (!cacheByOperationName) {
@@ -60,7 +86,7 @@ export const useGraphQlJit = (
       jitCacheByDocument.set(args.document, cacheByOperationName);
     }
 
-    cacheEntry = cacheByOperationName.get(operationName);
+    let cacheEntry = cacheByOperationName.get(operationName);
 
     let documentCacheKey: string | undefined;
     if (!cacheEntry && jitCacheByDocumentString) {
@@ -74,27 +100,7 @@ export const useGraphQlJit = (
     }
 
     if (!cacheEntry) {
-      const compilationResult = compileQuery(
-        args.schema,
-        args.document,
-        args.operationName ?? undefined,
-        compilerOptions,
-      );
-
-      if (isCompiledQuery(compilationResult)) {
-        cacheEntry = compilationResult;
-      } else {
-        if (pluginOptions?.onError) {
-          pluginOptions.onError(compilationResult);
-        } else {
-          log.error({ errors: compilationResult.errors });
-        }
-        cacheEntry = {
-          query: () => compilationResult,
-          stringify: r => JSON.stringify(r),
-        };
-      }
-
+      cacheEntry = compile(args);
       cacheByOperationName.set(operationName, cacheEntry);
       if (jitCacheByDocumentString && documentCacheKey) {
         jitCacheByDocumentString.set(documentCacheKey, cacheEntry);

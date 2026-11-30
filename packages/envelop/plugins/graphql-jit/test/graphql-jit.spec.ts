@@ -317,6 +317,109 @@ describe('useGraphQlJit', () => {
     });
   });
 
+  describe('unknown operation names', () => {
+    function createSpiedExecutor(onError?: (r: any) => void) {
+      const store = new Map<string, any>();
+      const cache = {
+        get: jest.fn((key: string) => store.get(key)),
+        set: jest.fn((key: string, value: any) => {
+          store.set(key, value);
+        }),
+      };
+      const plugin = useGraphQlJit({}, { cache, onError, log: { error() {} } as any });
+      let executeFn: (args: ExecutionArgs) => any;
+      plugin.onExecute!({
+        args: {} as ExecutionArgs,
+        setExecuteFn(fn: any) {
+          executeFn = fn;
+        },
+      } as any);
+      const document = parse(`query A { a: test } query B { b: test }`);
+      documentStringMap.set(document, `query A { a: test } query B { b: test }`);
+      return {
+        cache,
+        store,
+        run: async (operationName?: string) => executeFn({ schema, document, operationName }),
+      };
+    }
+
+    it('does not retain entries for operation names missing from the document', async () => {
+      const { cache, store, run } = createSpiedExecutor();
+      await run('A');
+      expect(cache.set).toHaveBeenCalledTimes(1);
+
+      for (let i = 0; i < 50; i++) {
+        await run(`garbage${i}`);
+      }
+      await run();
+      await run('');
+
+      expect(cache.set).toHaveBeenCalledTimes(1);
+      expect(cache.get).toHaveBeenCalledTimes(1);
+      expect([...store.keys()]).toEqual([
+        JSON.stringify(['A', `query A { a: test } query B { b: test }`]),
+      ]);
+    });
+
+    it('does not retain entries for a garbage name on an anonymous single operation document', async () => {
+      const store = new Map<string, any>();
+      const cache = {
+        get: (k: string) => store.get(k),
+        set: jest.fn((k: string, v: any) => store.set(k, v)),
+      };
+      const plugin = useGraphQlJit({}, { cache: cache as JITCache, log: { error() {} } as any });
+      let executeFn: (args: ExecutionArgs) => any;
+      plugin.onExecute!({
+        args: {} as ExecutionArgs,
+        setExecuteFn(fn: any) {
+          executeFn = fn;
+        },
+      } as any);
+      const document = parse(`{ test }`);
+      documentStringMap.set(document, `{ test }`);
+
+      for (let i = 0; i < 10; i++) {
+        const result = await executeFn({ schema, document, operationName: `junk${i}` });
+        expect(result.errors).toBeDefined();
+      }
+      expect(cache.set).not.toHaveBeenCalled();
+
+      const ok = await executeFn({ schema, document });
+      expect(ok.data).toEqual({ test: 'boop' });
+      expect(cache.set).toHaveBeenCalledTimes(1);
+      expect([...store.keys()]).toEqual([`{ test }`]);
+    });
+
+    it('still caches and reuses valid operation names', async () => {
+      const { cache, run } = createSpiedExecutor();
+
+      const first = await run('A');
+      const second = await run('A');
+      const other = await run('B');
+
+      expect(first.data).toEqual({ a: 'boop' });
+      expect(second.data).toEqual({ a: 'boop' });
+      expect(other.data).toEqual({ b: 'boop' });
+      expect(cache.set).toHaveBeenCalledTimes(2);
+    });
+
+    it('returns an error result and reports it through onError', async () => {
+      const onError = jest.fn();
+      const { run } = createSpiedExecutor(onError);
+
+      const result = await run('missing');
+      expect(result.data).toBeUndefined();
+      expect(result.errors).toHaveLength(1);
+      expect(onError).toHaveBeenCalledTimes(1);
+
+      await run('missing');
+      expect(onError).toHaveBeenCalledTimes(2);
+
+      await run('A');
+      expect(onError).toHaveBeenCalledTimes(2);
+    });
+  });
+
   it('provides a custom serializer', async () => {
     const testInstance = createTestkit([useGraphQlJit()], schema);
 
