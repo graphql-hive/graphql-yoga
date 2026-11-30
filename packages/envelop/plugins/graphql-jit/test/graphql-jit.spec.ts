@@ -1,6 +1,8 @@
+import type { ExecutionArgs } from 'graphql';
 // eslint-disable-next-line no-restricted-imports
-import { execute, subscribe } from 'graphql';
+import { execute, parse, subscribe } from 'graphql';
 import { LRUCache } from 'lru-cache';
+import { documentStringMap } from '@envelop/core';
 import { useParserCache } from '@envelop/parser-cache';
 import {
   assertSingleExecutionValue,
@@ -241,6 +243,78 @@ describe('useGraphQlJit', () => {
     const second = await testInstance.execute(document, {}, {}, 'Second');
     assertSingleExecutionValue(second);
     expect(second.data).toEqual({ second: 'boop' });
+  });
+
+  describe('custom cache key', () => {
+    function createDirectExecutor(cache: JITCache) {
+      const plugin = useGraphQlJit({}, { cache, log: { error() {} } as any });
+      let executeFn: (args: ExecutionArgs) => any;
+      plugin.onExecute!({
+        args: {} as ExecutionArgs,
+        setExecuteFn(fn: any) {
+          executeFn = fn;
+        },
+      } as any);
+      return async (source: string, operationName?: string, documentSource = source) => {
+        const document = parse(source);
+        documentStringMap.set(document, documentSource);
+        return executeFn({ schema, document, operationName });
+      };
+    }
+
+    it('keeps the bare document string for unnamed operations', async () => {
+      const cache = new Map<string, any>();
+      const run = createDirectExecutor(cache);
+      await run(`query { test }`);
+      expect([...cache.keys()]).toEqual([`query { test }`]);
+    });
+
+    it('does not mix a named request with an anonymous document that spells the same string', async () => {
+      const cache = new Map<string, any>();
+      const run = createDirectExecutor(cache);
+
+      const named = await run(`{ test }`, 'query');
+      expect(named.errors).toBeDefined();
+
+      const anonymous = await run(`query\n{ test }`);
+      expect(anonymous.errors).toBeUndefined();
+      expect(anonymous.data).toEqual({ test: 'boop' });
+    });
+
+    it('does not mix an anonymous request with a named document that spells the same string', async () => {
+      const cache = new Map<string, any>();
+      const run = createDirectExecutor(cache);
+
+      const anonymous = await run(`query\n{ test }`);
+      expect(anonymous.data).toEqual({ test: 'boop' });
+
+      const named = await run(`{ test }`, 'query');
+      expect(named.errors).toBeDefined();
+      expect(named.data).toBeUndefined();
+    });
+
+    it('does not let a newline shift between operation name and document', async () => {
+      const cache = new Map<string, any>();
+      const run = createDirectExecutor(cache);
+
+      const first = await run(`query A { first: test }`, 'A', 'B\nC');
+      expect(first.data).toEqual({ first: 'boop' });
+
+      const second = await run(`{ second: test }`, 'A\nB', 'C');
+      expect(second.data).toBeUndefined();
+      expect(second.errors).toBeDefined();
+    });
+
+    it('serves a single operation document requested with and without a name', async () => {
+      const cache = new Map<string, any>();
+      const run = createDirectExecutor(cache);
+      const document = `query Only { only: test }`;
+
+      const unnamed = await run(document);
+      const named = await run(document, 'Only');
+      expect(unnamed.data).toEqual({ only: 'boop' });
+      expect(named.data).toEqual({ only: 'boop' });
+    });
   });
 
   it('provides a custom serializer', async () => {

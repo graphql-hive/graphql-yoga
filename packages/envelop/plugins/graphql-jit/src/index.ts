@@ -66,7 +66,9 @@ export const useGraphQlJit = (
     if (!cacheEntry && jitCacheByDocumentString) {
       const documentSource = getDocumentString(args.document);
       if (documentSource) {
-        documentCacheKey = operationName ? `${operationName}\n${documentSource}` : documentSource;
+        documentCacheKey = operationName
+          ? JSON.stringify([operationName, documentSource])
+          : documentSource;
         cacheEntry = jitCacheByDocumentString.get(documentCacheKey);
       }
     }
