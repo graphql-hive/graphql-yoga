@@ -83,11 +83,13 @@ In the root directory of the project, run the following command:
 
 ```sh
 npx prisma migrate dev --name "add-comment-model"
+npx prisma generate
 ```
 
-This command has now generated your second migration inside of `prisma/migrations`, and you can
-start to see how this becomes a historical record of how your database evolves over time. This
-script also runs the Prisma migration, so your new models and types are ready-to-use.
+The first command has now generated your second migration inside of `prisma/migrations`, and you can
+start to see how this becomes a historical record of how your database evolves over time. It also
+runs the Prisma migration, and the second command re-generates Prisma Client, so your new models and
+types are ready-to-use.
 
 That might feel like a lot of steps, but the workflow will become automatic by the end of this
 tutorial!
@@ -258,8 +260,8 @@ look a bit different:
       "path": ["postCommentOnLink"],
       "extensions": {
         "originalError": {
-          "message": "\nInvalid `context.prisma.comment.create()` invocation in\nhackernews/src/schema.ts:69:52\n\n   66   args: { linkId: string; body: string },\n   67   context: GraphQLContext,\n   68 ) => {\n→  69   const comment = await context.prisma.comment.create(\n  Foreign key constraint failed on the field: `foreign key`",
-          "stack": "Error: \nInvalid `context.prisma.comment.create()` invocation in\nhackernews/src/schema.ts:69:52\n\n   66   args: { linkId: string; body: string },\n   67   context: GraphQLContext,\n   68 ) => {\n→  69   const comment = await context.prisma.comment.create(\n  Foreign key constraint failed on the field: `foreign key`\n    at cb (hackernews/node_modules/@prisma/client/runtime/index.js:38703:17)\n    at PrismaClient._request (hackernews/node_modules/@prisma/client/runtime/index.js:40859:18)"
+          "message": "\nInvalid `context.prisma.comment.create()` invocation in\nhackernews/src/schema.ts:69:52\n\n   66   args: { linkId: string; body: string },\n   67   context: GraphQLContext,\n   68 ) => {\n→  69   const comment = await context.prisma.comment.create(\n  Foreign key constraint violated on the foreign key",
+          "stack": "Error: \nInvalid `context.prisma.comment.create()` invocation in\nhackernews/src/schema.ts:69:52\n\n   66   args: { linkId: string; body: string },\n   67   context: GraphQLContext,\n   68 ) => {\n→  69   const comment = await context.prisma.comment.create(\n  Foreign key constraint violated on the foreign key\n    at cb (hackernews/node_modules/@prisma/client/runtime/index.js:38703:17)\n    at PrismaClient._request (hackernews/node_modules/@prisma/client/runtime/index.js:40859:18)"
         }
       }
     }
@@ -272,7 +274,7 @@ Let's try to analyze this error:
 
 ```text
 Invalid `context.prisma.comment.create()` invocation
-Foreign key constraint failed on the field: `foreign key`
+Foreign key constraint violated on the foreign key
 ```
 
 As you might notice, Prisma is not that great at giving us a clear description of what is happening.
@@ -474,7 +476,7 @@ const resolvers = {
 
 As explained before, the first resolver function argument is always the parent argument. In the case
 of the context of a `Link` object type resolver, it is the type of the `Link` model as exported from
-the `@prisma/client` package.
+the generated Prisma Client.
 
 Within the resolver logic, we fetch all the comments that belong to the parent `Link` element by
 adding a where filter on the `linkId` for the value `parent.id`.

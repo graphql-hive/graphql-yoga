@@ -206,13 +206,13 @@ next section.
 
 ### Using mappers
 
-In the previous implementation, you used `Link` type from `@prisma/client` as the mapper for GraphQL
+In the previous implementation, you used `Link` type from Prisma Client as the mapper for GraphQL
 `Link` type. This is done by making `Query.feed` return an array of Prisma's `Link`, and manually
 typed the `parent` of Link resolvers:
 
 ```ts title="src/schema.ts (previously)"
 // Previous implementation
-import type { Link } from '@prisma/client'
+import type { Link } from './generated/prisma/client'
 
 const resolvers = {
   Query: {
@@ -251,7 +251,7 @@ automatically applied to all Link resolvers. Here are the steps of using mappers
 For `Link`, it should look like this:
 
 ```ts title="src/schema/base/schema.mappers.ts"
-import type { Link } from '@prisma/client'
+import type { Link } from '../../generated/prisma/client'
 
 export type LinkMapper = Link
 ```

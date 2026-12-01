@@ -62,8 +62,8 @@ Again, this should yield the following error response:
       "path": ["postCommentOnLink"],
       "extensions": {
         "originalError": {
-          "message": "\nInvalid `context.prisma.comment.create()` invocation in\nhackernews/src/schema.ts:69:52\n\n   66   args: { linkId: string; body: string },\n   67   context: GraphQLContext,\n   68 ) => {\n→  69   const comment = await context.prisma.comment.create(\n  Foreign key constraint failed on the field: `foreign key`",
-          "stack": "Error: \nInvalid `context.prisma.comment.create()` invocation in\nhackernews/src/schema.ts:69:52\n\n   66   args: { linkId: string; body: string },\n   67   context: GraphQLContext,\n   68 ) => {\n→  69   const comment = await context.prisma.comment.create(\n  Foreign key constraint failed on the field: `foreign key`\n    at cb (hackernews/node_modules/@prisma/client/runtime/index.js:38703:17)\n    at PrismaClient._request (hackernews/node_modules/@prisma/client/runtime/index.js:40859:18)"
+          "message": "\nInvalid `context.prisma.comment.create()` invocation in\nhackernews/src/schema.ts:69:52\n\n   66   args: { linkId: string; body: string },\n   67   context: GraphQLContext,\n   68 ) => {\n→  69   const comment = await context.prisma.comment.create(\n  Foreign key constraint violated on the foreign key",
+          "stack": "Error: \nInvalid `context.prisma.comment.create()` invocation in\nhackernews/src/schema.ts:69:52\n\n   66   args: { linkId: string; body: string },\n   67   context: GraphQLContext,\n   68 ) => {\n→  69   const comment = await context.prisma.comment.create(\n  Foreign key constraint violated on the foreign key\n    at cb (hackernews/node_modules/@prisma/client/runtime/index.js:38703:17)\n    at PrismaClient._request (hackernews/node_modules/@prisma/client/runtime/index.js:40859:18)"
         }
       }
     }
@@ -138,7 +138,7 @@ Add the following catch handler for mapping a foreign key error into a `GraphQLE
 ```ts title="src/schema.ts"  {2-3,23-30}
 // ... other imports ...
 import { GraphQLError } from 'graphql'
-import { Prisma } from '@prisma/client'
+import { Prisma } from './generated/prisma/client'
 
 // ... other imports ...
 
@@ -329,7 +329,7 @@ Add the following code to the `src/schema.ts` file.
 ```ts title="src/schema.ts" {5-10,21-26}
 // ... other code ...
 import { GraphQLError } from 'graphql'
-import { Prisma } from '@prisma/client'
+import { Prisma } from './generated/prisma/client'
 
 const parseIntSafe = (value: string): number | null => {
   if (/^(\d+)$/.test(value)) {

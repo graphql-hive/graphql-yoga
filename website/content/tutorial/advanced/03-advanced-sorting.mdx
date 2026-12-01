@@ -49,7 +49,7 @@ Update the implementation of the `feed` resolver, change the imports and pass th
 along to Prisma:
 
 ```ts
-import { Link, Prisma, User } from '@prisma/client'
+import { Link, Prisma, User } from './generated/prisma/client'
 
 const resolvers = {
   // ... other resolvers ...

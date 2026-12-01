@@ -75,11 +75,13 @@ Now, in `src/context.ts`, add `pubsub` to the context, just as did with `prisma`
 
 ```ts title="src/context.ts"
 import { YogaInitialContext } from '@graphql-yoga/node'
-import { PrismaClient, User } from '@prisma/client'
+import { PrismaBetterSqlite3 } from '@prisma/adapter-better-sqlite3'
 import { authenticateUser } from './auth'
+import { PrismaClient, User } from './generated/prisma/client'
 import { pubSub } from './pubsub'
 
-const prisma = new PrismaClient()
+const adapter = new PrismaBetterSqlite3({ url: 'file:./dev.db' })
+const prisma = new PrismaClient({ adapter })
 
 export type GraphQLContext = {
   prisma: PrismaClient
@@ -140,7 +142,7 @@ Open `src/pubsub.ts` and declare the new event:
 
 ```ts title="src/pubsub.ts"
 import { createPubSub } from 'graphql-yoga'
-import { Link } from '@prisma/client'
+import { Link } from './generated/prisma/client'
 
 export type PubSubChannels = {
   newLink: [{ newLink: Link }]
@@ -356,6 +358,7 @@ Now migrate your database schema with the following commands:
 
 ```sh
 npx prisma migrate dev --name "add-vote-model"
+npx prisma generate
 ```
 
 Now, with the process of schema-driven development in mind, go ahead and extend the schema
@@ -464,7 +467,7 @@ Open `src/pubsub.ts` and declare the `newVote` event:
 
 ```ts title="src/pubsub.ts"
 import { createPubSub } from '@graphql-yoga/node'
-import { Link, Vote } from '@prisma/client'
+import { Link, Vote } from './generated/prisma/client'
 
 export type PubSubChannels = {
   newLink: [{ newLink: Link }]
