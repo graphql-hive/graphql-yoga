@@ -9,12 +9,12 @@
   "scripts": {
     "check": "tsgo --pretty --noEmit",
     "codegen": "graphql-codegen",
-    "dev": "cross-env NODE_ENV=development ts-node-dev --exit-child --respawn src/main.ts",
-    "migrate": "prisma migrate dev",
+    "dev": "cross-env NODE_ENV=development tsx watch src/main.ts",
+    "migrate": "prisma migrate dev && prisma generate",
     "postinstall": "pnpm run prisma:generate && pnpm run codegen",
     "precheck": "pnpm run codegen",
     "prisma:generate": "prisma generate",
-    "start": "ts-node src/main.ts"
+    "start": "tsx src/main.ts"
   },
   "dependencies": {
     "graphql": "17.0.2",
@@ -23,14 +23,12 @@
   "devDependencies": {
     "@eddeee888/gcg-typescript-resolver-files": "0.17.0",
     "@graphql-codegen/cli": "7.2.0",
-    "@prisma/client": "6.19.0",
-    "@prisma/internals": "6.19.0",
-    "@prisma/migrate": "6.19.0",
+    "@prisma/adapter-better-sqlite3": "7.10.1",
+    "@prisma/client": "7.10.1",
     "@types/node": "24.10.1",
     "cross-env": "10.1.0",
-    "prisma": "6.19.0",
-    "ts-node": "10.9.2",
-    "ts-node-dev": "2.0.0",
+    "prisma": "7.10.1",
+    "tsx": "4.20.6",
     "typescript": "6.0.2"
   }
 }
