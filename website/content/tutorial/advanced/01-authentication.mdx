@@ -155,13 +155,14 @@ You'll also use `bcryptjs` for simple encryption for the user's password.
 Start by installing `jsonwebtoken` library from NPM:
 
 ```sh npm2yarn
-npm i --save-exact jsonwebtoken bcryptjs
+npm i --save-exact jsonwebtoken@9.0.3 bcryptjs@3.0.3
 ```
 
-And to get better integration with TypeScript, you need to install the typing libraries:
+And to get better integration with TypeScript, you need to install the typing library of
+`jsonwebtoken` (`bcryptjs` comes with its own):
 
 ```sh npm2yarn
-npm i -D --save-exact @types/jsonwebtoken @types/bcryptjs
+npm i -D --save-exact @types/jsonwebtoken@9.0.10
 ```
 
 Create a new file called `src/auth.ts`, and for now just app a simple variable to hold our signing
