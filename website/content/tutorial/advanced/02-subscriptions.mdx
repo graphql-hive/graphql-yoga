@@ -30,7 +30,7 @@ scaling is just simpler than WebSockets.
 
 ## Implementing GraphQL Subscriptions
 
-You'll be using a simple `PubSub` implementation from the `@graphql-yoga/node` library to implement
+You'll be using a simple `PubSub` implementation from the `graphql-yoga` library to implement
 subscriptions to the following _events_:
 
 - A new model is **created**
@@ -53,7 +53,7 @@ To get started with an instance of your `PubSub`, create a new file called `src/
 following:
 
 ```ts title="src/pubsub.ts"
-import { createPubSub } from '@graphql-yoga/subscription'
+import { createPubSub } from 'graphql-yoga'
 
 // 1
 export type PubSubChannels = {}
@@ -74,7 +74,7 @@ your GraphQL execution, by injecting it to your `context`, just as you stored an
 Now, in `src/context.ts`, add `pubsub` to the context, just as did with `prisma`:
 
 ```ts title="src/context.ts"
-import { YogaInitialContext } from '@graphql-yoga/node'
+import { YogaInitialContext } from 'graphql-yoga'
 import { PrismaBetterSqlite3 } from '@prisma/adapter-better-sqlite3'
 import { authenticateUser } from './auth'
 import { PrismaClient, User } from './generated/prisma/client'
@@ -185,13 +185,13 @@ _payload_ (that matches the structure that you use for our events declaration in
 The last thing you need to do for our subscription implementation itself is to trigger that
 `newLink` event from within our code!
 
-Still in `src/schema.ts`, locate your `post` resolver function, adding the following call to
+Still in `src/schema.ts`, locate your `postLink` resolver function, adding the following call to
 `pubSub.publish()` right before you return the `newLink`:
 
 ```ts title="src/schema.ts"
 const resolvers = {
   Mutation: {
-    async post(
+    async postLink(
       parent: unknown,
       args: { url: string; description: string },
       context: GraphQLContext
@@ -233,11 +233,11 @@ If you haven't already, restart the server by first killing it with **CTRL+C**, 
 `npm run start` again.
 
 Next, open two browser windows and navigate both to the endpoint of your GraphQL server:
-`http://localhost:3000/graphql`.
+`http://localhost:4000/graphql`.
 
 As you might guess, you'll use one GraphiQL to send a subscription query and thereby create a
-permanent websocket connection to the server. The second one will be used to send a `post` mutation
-which triggers the subscription.
+permanent websocket connection to the server. The second one will be used to send a `postLink`
+mutation which triggers the subscription.
 
 In one GraphiQL, send the following subscription:
 
@@ -264,12 +264,12 @@ event to happen.
 
 Time to trigger a subscription event.
 
-Send the following `post` mutation inside a GraphiQL. Remember that you need to be authenticated for
-that (see the previous chapter to learn how that works):
+Send the following `postLink` mutation inside a GraphiQL. Remember that you need to be authenticated
+for that (see the previous chapter to learn how that works):
 
 ```graphql
 mutation {
-  post(url: "www.graphqlweekly.com", description: "Just testing this new real-time thing") {
+  postLink(url: "www.graphqlweekly.com", description: "Just testing this new real-time thing") {
     id
   }
 }
@@ -299,7 +299,7 @@ Run the following command in your terminal:
 curl -N -H "accept:text/event-stream" http://localhost:4000/graphql?query=subscription%20%7B%0A%20%20newLink%20%7B%0A%20%20%20%20id%0A%20%20%20%20url%0A%20%20%20%20description%0A%20%20%20%20postedBy%20%7B%0A%20%20%20%20%20%20id%0A%20%20%20%20%20%20name%0A%20%20%20%20%20%20email%0A%20%20%20%20%7D%0A%20%20%7D%0A%7D
 ```
 
-As you create new links using the `Mutation.post` field, the stream will show the newly created
+As you create new links using the `Mutation.postLink` field, the stream will show the newly created
 links:
 
 ```sh
@@ -326,6 +326,7 @@ model Link {
   createdAt   DateTime @default(now())
   description String
   url         String
+  comments    Comment[]
   postedBy    User?    @relation(fields: [postedById], references: [id])
   postedById  Int?
   votes       Vote[]
@@ -366,7 +367,7 @@ definition of your application schema so that your GraphQL server also exposes a
 
 ```graphql
 type Mutation {
-  post(url: String!, description: String!): Link!
+  postLink(url: String!, description: String!): Link!
   signup(email: String!, password: String!, name: String!): AuthPayload
   login(email: String!, password: String!): AuthPayload
   vote(linkId: ID!): Vote
@@ -408,7 +409,7 @@ const resolvers = {
     async vote(parent: unknown, args: { linkId: string }, context: GraphQLContext) {
       // 1
       if (!context.currentUser) {
-        throw new GraphQLYogaError('You must login in order to use upvote!')
+        throw new GraphQLError('You must login in order to use upvote!')
       }
 
       // 2
@@ -448,17 +449,14 @@ const resolvers = {
 Here is what's going on:
 
 1. Make sure that our server doesn't allow upvote without being authenticated.
-1. Similar to what you're doing in the `post` resolver, the first step is to validate the incoming
-   JWT with the `getUserId` helper function. If it's valid, the function will return the `userId` of
-   the `User` who is making the request. If the JWT is not valid, the function will throw an
-   exception.
+1. Similar to what you're doing in the `postLink` resolver, you take the `id` of the `User` who is
+   making the request from `context.currentUser`, which is set from the JWT of the request.
 1. To protect against those pesky "double voters" (or honest folks who accidentally click twice),
    you need to check if the vote already exists or not. First, you try to fetch a vote with the same
-   `linkId` and `userId`. If the vote exists, it will be stored in the `vote` variable, resulting in
-   the boolean `true` from your call to `Boolean(vote)` -- throwing an error kindly telling the user
-   that they already voted.
-1. If that `Boolean(vote)` call returns `false`, the `vote.create` method will be used to create a
-   new `Vote` that's _connected_ to the `User` and the `Link`.
+   `linkId` and `userId`. If the vote exists, it will be stored in the `vote` variable, and you
+   throw an error kindly telling the user that they already voted.
+1. If `vote` is `null`, the `vote.create` method will be used to create a new `Vote` that's
+   _connected_ to the `User` and the `Link`.
 1. Publish a new event over the Pubsub called `newVote`.
 
 Now, just like before, we'll add the event to our typed PubSub.
@@ -466,7 +464,7 @@ Now, just like before, we'll add the event to our typed PubSub.
 Open `src/pubsub.ts` and declare the `newVote` event:
 
 ```ts title="src/pubsub.ts"
-import { createPubSub } from '@graphql-yoga/node'
+import { createPubSub } from 'graphql-yoga'
 import { Link, Vote } from './generated/prisma/client'
 
 export type PubSubChannels = {
@@ -503,12 +501,15 @@ Finally, you need to resolve the relations from the `Vote` type.
 Add a new type and fields resolvers in `src/schema.ts`:
 
 ```ts title="src/schema.ts"
+// ... other imports ...
+import { Link, User, Vote } from './generated/prisma/client'
+
 const resolvers = {
   // ... resolver maps ...
   Vote: {
-    link: (parent: User, args: {}, context: GraphQLContext) =>
+    link: (parent: Vote, args: {}, context: GraphQLContext) =>
       context.prisma.vote.findUnique({ where: { id: parent.id } }).link(),
-    user: (parent: User, args: {}, context: GraphQLContext) =>
+    user: (parent: Vote, args: {}, context: GraphQLContext) =>
       context.prisma.vote.findUnique({ where: { id: parent.id } }).user()
   }
 }

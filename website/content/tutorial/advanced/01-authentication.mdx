@@ -25,6 +25,7 @@ model Link {
   createdAt   DateTime @default(now())
   description String
   url         String
+  comments    Comment[]
   postedBy    User?    @relation(fields: [postedById], references: [id])
   postedById  Int?
 }
@@ -94,12 +95,12 @@ Open the application schema in `src/schema.ts` and update schema types as follow
 
 ```graphql
 type Query {
-  hello: String!
-  feed: [Link!]!
+  info: String!
+  feed(filterNeedle: String, skip: Int, take: Int): [Link!]!
 }
 
 type Mutation {
-  post(url: String!, description: String!): Link!
+  postLink(url: String!, description: String!): Link!
   signup(email: String!, password: String!, name: String!): AuthPayload
   login(email: String!, password: String!): AuthPayload
 }
@@ -154,13 +155,14 @@ You'll also use `bcryptjs` for simple encryption for the user's password.
 Start by installing `jsonwebtoken` library from NPM:
 
 ```sh npm2yarn
-npm i --save-exact jsonwebtoken bcryptjs
+npm i --save-exact jsonwebtoken@9.0.3 bcryptjs@3.0.3
 ```
 
-And to get better integration with TypeScript, you need to install the typing libraries:
+And to get better integration with TypeScript, you need to install the typing library of
+`jsonwebtoken` (`bcryptjs` comes with its own):
 
 ```sh npm2yarn
-npm i -D --save-exact @types/jsonwebtoken @types/bcryptjs
+npm i -D --save-exact @types/jsonwebtoken@9.0.10
 ```
 
 Create a new file called `src/auth.ts`, and for now just app a simple variable to hold our signing
@@ -410,8 +412,8 @@ Start by adding the `me` field to the GraphQL schema under `Query`:
 
 ```graphql
 type Query {
-  hello: String!
-  feed: [Link!]!
+  info: String!
+  feed(filterNeedle: String, skip: Int, take: Int): [Link!]!
   me: User!
 }
 ```
@@ -465,7 +467,7 @@ If you remember, you added more new fields to the GraphQL schema (such as `Link.
 implement the missing resolvers!
 
 To make sure our server knows how to identify the creator of each `Link`, let's modify the resolver
-of `Mutation.post` to ensure that only authenticated users can use it, and also add the current
+of `Mutation.postLink` to ensure that only authenticated users can use it, and also add the current
 authenticated user id to the object created on our database.
 
 #### Protecting resolvers
@@ -473,12 +475,12 @@ authenticated user id to the object created on our database.
 Let's go and finish up the implementation, and connect everything together with the rest of the
 resolvers.
 
-Modify `src/schema.ts` and change the resolver of `post` field to the following:
+Modify `src/schema.ts` and change the resolver of `postLink` field to the following:
 
 ```ts title="src/schema.ts"
 const resolvers = {
   Mutation: {
-    async post(
+    async postLink(
       parent: unknown,
       args: { url: string; description: string },
       context: GraphQLContext
@@ -505,7 +507,7 @@ You can now try it from GraphiQL:
 
 ```graphql
 mutation {
-  post(url: "www.graphqlconf.org", description: "An awesome GraphQL conference") {
+  postLink(url: "www.graphqlconf.org", description: "An awesome GraphQL conference") {
     id
   }
 }

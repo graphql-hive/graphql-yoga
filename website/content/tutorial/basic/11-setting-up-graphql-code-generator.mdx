@@ -14,7 +14,7 @@ This adds strong typing automatically, and reduces runtime error for your applic
 First, let's install the required packages:
 
 ```sh npm2yarn
-npm i -D --save-exact @graphql-codegen/cli@5.0.3 @eddeee888/gcg-typescript-resolver-files@0.11.0
+npm i -D --save-exact @graphql-codegen/cli@8.0.0 @eddeee888/gcg-typescript-resolver-files@0.21.0
 ```
 
 - `@graphql-codegen/cli` is the main package for GraphQL Code Generator. It provides a CLI to
@@ -114,7 +114,7 @@ You will see a new folder `src/schema` created with the following files:
         <FileTree.File name="schema.graphql" />
       </FileTree.Folder>
       <FileTree.File name="resolvers.generated.ts" />
-      <FileTree.File name="resolvers.generated.graphqls" />
+      <FileTree.File name="schema.generated.graphqls" />
       <FileTree.File name="typeDefs.generated.ts" />
       <FileTree.File name="types.generated.ts" />
     </FileTree.Folder>
@@ -172,7 +172,7 @@ export const feed: NonNullable<QueryResolvers['feed']> = async (_parent, args, c
 
   return context.prisma.link.findMany({
     where,
-    skip: args.skip,
+    skip: args.skip ?? undefined,
     take
   })
 }
