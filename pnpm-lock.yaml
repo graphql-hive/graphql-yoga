@@ -677,10 +677,10 @@ importers:
         version: 3.0.0
       egg-bin:
         specifier: 6.13.0
-        version: 6.13.0(@swc/core@1.15.33(@swc/helpers@0.5.24))(@types/node@25.5.0)(egg-mock@5.15.2(egg@3.31.0)(mocha@10.8.2)(urllib@4.9.0))(typescript@6.0.2)
+        version: 6.13.0(@swc/core@1.15.33(@swc/helpers@0.5.24))(@types/node@25.5.0)(egg-mock@5.15.2(egg@3.31.0)(mocha@10.8.2)(urllib@4.9.2))(typescript@6.0.2)
       egg-mock:
         specifier: 5.15.2
-        version: 5.15.2(egg@3.31.0)(mocha@10.8.2)(urllib@4.9.0)
+        version: 5.15.2(egg@3.31.0)(mocha@10.8.2)(urllib@4.9.2)
 
   examples/envelop/apollo-server:
     dependencies:
@@ -13668,6 +13668,9 @@ packages:
   formstream@1.5.2:
     resolution: {integrity: sha512-NASf0lgxC1AyKNXQIrXTEYkiX99LhCEXTkiGObXAkpBui86a4u8FjH1o2bGb3PpqI3kafC+yw4zWeK6l6VHTgg==}
 
+  formstream@1.5.3:
+    resolution: {integrity: sha512-dho1DOEYWII8HXtnUg3EKm9vcMxaOgF469psDkq9SIcb0KHtl16fQX5toylxnomL1K5pCJDaVrx/LIXtapEluQ==}
+
   forwarded@0.2.0:
     resolution: {integrity: sha512-buRG0fpBtRHSTCOASe6hD258tEubFoRLb4ZNA6NxMVHNw2gOcwHo9wyablzMzOA5z9xA9L1KNjk/Nt6MT9aYow==}
     engines: {node: '>= 0.6'}
@@ -19003,6 +19006,10 @@ packages:
     resolution: {integrity: sha512-mLyPQnHwUxaM/rideoK/+KL8DaAJLRl4aBCfmX444aCSLnIaomqPLtNRe2jdCYcsk5wZzXrDIQC8ZeYNRAYyIA==}
     engines: {node: '>=20.18.1'}
 
+  undici@7.30.3:
+    resolution: {integrity: sha512-Zlb+QdzEW3+j3Yt5GyAycC7nFHhrGQaZhK0C65WWslTvEh11sN3G5EkBkboFt+dcNZEGSFuK3XoDSq6YqmXo5Q==}
+    engines: {node: '>=20.18.1'}
+
   unenv@2.0.0-rc.24:
     resolution: {integrity: sha512-i7qRCmY42zmCwnYlh9H2SvLEypEFGye5iRmEMKjcGi7zk9UquigRjFtTLz0TYqr0ZGLZhaMHl/foy1bZR+Cwlw==}
 
@@ -19215,8 +19222,8 @@ packages:
     resolution: {integrity: sha512-24ht/hHAkhWXbqSCM499B8gFPXaf4aFQJNqJH5pMsvfyo+aM3zKuQ/uiZ/mdz41Nnw6ItuiqMVMK5VDAlAHLlw==}
     engines: {node: '>= 14.19.3'}
 
-  urllib@4.9.0:
-    resolution: {integrity: sha512-Rp3DBvVqy9arSTMH6oN5N7OAN01U3dQ2xc19AadP86MzC4j67MDeqOup5shpWnjkDVGWfLfWPOd8CyqOtd6u3w==}
+  urllib@4.9.2:
+    resolution: {integrity: sha512-rtq4htRdyw2QMR7VauHn2LZV8uPmYzSQ9TJuERj7t9NgQMOJ7oy3lsNL/FKtEIg/NQPRn1Iv2kY1iJI3q6Hu9g==}
     engines: {node: '>= 18.19.0'}
 
   urlpattern-polyfill@10.1.0:
@@ -24219,7 +24226,7 @@ snapshots:
       '@miniflare/core': 2.14.4(patch_hash=4cfa1b4e390dce8caf76bb09372d77b00f2f57aba9098bb64c4abced3ed7d100)
       '@miniflare/shared': 2.14.4
       http-cache-semantics: 4.2.0
-      undici: 7.30.2
+      undici: 7.30.3
 
   '@miniflare/core@2.14.4(patch_hash=4cfa1b4e390dce8caf76bb09372d77b00f2f57aba9098bb64c4abced3ed7d100)':
     dependencies:
@@ -24231,7 +24238,7 @@ snapshots:
       dotenv: 10.0.0
       kleur: 4.1.5
       set-cookie-parser: 2.7.3
-      undici: 7.30.2
+      undici: 7.30.3
       urlpattern-polyfill: 4.0.3
 
   '@miniflare/d1@2.14.4':
@@ -24244,14 +24251,14 @@ snapshots:
       '@miniflare/core': 2.14.4(patch_hash=4cfa1b4e390dce8caf76bb09372d77b00f2f57aba9098bb64c4abced3ed7d100)
       '@miniflare/shared': 2.14.4
       '@miniflare/storage-memory': 2.14.4
-      undici: 7.30.2
+      undici: 7.30.3
 
   '@miniflare/html-rewriter@2.14.4':
     dependencies:
       '@miniflare/core': 2.14.4(patch_hash=4cfa1b4e390dce8caf76bb09372d77b00f2f57aba9098bb64c4abced3ed7d100)
       '@miniflare/shared': 2.14.4
       html-rewriter-wasm: 0.4.1
-      undici: 7.30.2
+      undici: 7.30.3
 
   '@miniflare/kv@2.14.4':
     dependencies:
@@ -24265,7 +24272,7 @@ snapshots:
     dependencies:
       '@miniflare/core': 2.14.4(patch_hash=4cfa1b4e390dce8caf76bb09372d77b00f2f57aba9098bb64c4abced3ed7d100)
       '@miniflare/shared': 2.14.4
-      undici: 7.30.2
+      undici: 7.30.3
 
   '@miniflare/runner-vm@2.14.4':
     dependencies:
@@ -24320,7 +24327,7 @@ snapshots:
     dependencies:
       '@miniflare/core': 2.14.4(patch_hash=4cfa1b4e390dce8caf76bb09372d77b00f2f57aba9098bb64c4abced3ed7d100)
       '@miniflare/shared': 2.14.4
-      undici: 7.30.2
+      undici: 7.30.3
       ws: 8.22.2
     transitivePeerDependencies:
       - bufferutil
@@ -30111,7 +30118,7 @@ snapshots:
       '@standard-schema/spec': 1.1.0
       fast-check: 3.23.2
 
-  egg-bin@6.13.0(@swc/core@1.15.33(@swc/helpers@0.5.24))(@types/node@25.5.0)(egg-mock@5.15.2(egg@3.31.0)(mocha@10.8.2)(urllib@4.9.0))(typescript@6.0.2):
+  egg-bin@6.13.0(@swc/core@1.15.33(@swc/helpers@0.5.24))(@types/node@25.5.0)(egg-mock@5.15.2(egg@3.31.0)(mocha@10.8.2)(urllib@4.9.2))(typescript@6.0.2):
     dependencies:
       '@artus-cli/artus-cli': 0.2.10
       '@artus-cli/plugin-autocomplete': 0.1.1(@types/node@25.5.0)
@@ -30128,7 +30135,7 @@ snapshots:
       ts-node: 10.9.2(@swc/core@1.15.33(@swc/helpers@0.5.24))(@types/node@25.5.0)(typescript@6.0.2)
       tsconfig-paths: 4.2.0
     optionalDependencies:
-      egg-mock: 5.15.2(egg@3.31.0)(mocha@10.8.2)(urllib@4.9.0)
+      egg-mock: 5.15.2(egg@3.31.0)(mocha@10.8.2)(urllib@4.9.2)
     transitivePeerDependencies:
       - '@swc/core'
       - '@swc/wasm'
@@ -30220,7 +30227,7 @@ snapshots:
       moment: 2.31.0
       mz: 2.7.0
 
-  egg-mock@5.15.2(egg@3.31.0)(mocha@10.8.2)(urllib@4.9.0):
+  egg-mock@5.15.2(egg@3.31.0)(mocha@10.8.2)(urllib@4.9.2):
     dependencies:
       '@eggjs/utils': 4.4.1
       '@types/supertest': 2.0.16
@@ -30240,7 +30247,7 @@ snapshots:
       mocha: 10.8.2
       sdk-base: 4.2.1
       supertest: 6.3.4
-      urllib: 4.9.0
+      urllib: 4.9.2
     transitivePeerDependencies:
       - supports-color
 
@@ -30379,7 +30386,7 @@ snapshots:
       sendmessage: 2.0.0
       urllib: 2.44.0
       urllib-next: urllib@3.27.3
-      urllib4: urllib@4.9.0
+      urllib4: urllib@4.9.2
       utility: 2.5.0
       ylru: 1.4.0
     transitivePeerDependencies:
@@ -31822,6 +31829,13 @@ snapshots:
       once: 1.4.0
 
   formstream@1.5.2:
+    dependencies:
+      destroy: 1.2.0
+      mime: 2.6.0
+      node-hex: 1.0.1
+      pause-stream: 0.0.11
+
+  formstream@1.5.3:
     dependencies:
       destroy: 1.2.0
       mime: 2.6.0
@@ -38691,6 +38705,8 @@ snapshots:
 
   undici@7.30.2: {}
 
+  undici@7.30.3: {}
+
   unenv@2.0.0-rc.24:
     dependencies:
       pathe: 2.0.3
@@ -38921,22 +38937,22 @@ snapshots:
       digest-header: 1.1.0
       form-data-encoder: 1.9.0
       formdata-node: 4.4.1
-      formstream: 1.5.2
+      formstream: 1.5.3
       mime-types: 2.1.35
       pump: 3.0.4
       qs: 6.17.1
       type-fest: 4.41.0
-      undici: 7.30.2
+      undici: 7.30.3
       ylru: 1.4.0
 
-  urllib@4.9.0:
+  urllib@4.9.2:
     dependencies:
       form-data: 4.0.6
-      formstream: 1.5.2
+      formstream: 1.5.3
       mime-types: 2.1.35
       qs: 6.17.1
       type-fest: 4.41.0
-      undici: 7.30.2
+      undici: 7.30.3
       ylru: 2.0.0
 
   urlpattern-polyfill@10.1.0: {}
