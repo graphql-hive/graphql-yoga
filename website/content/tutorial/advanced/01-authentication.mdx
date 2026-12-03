@@ -70,11 +70,13 @@ In the root directory of the project, run the following command:
 
 ```sh
 npx prisma migrate dev --name "add-user-model"
+npx prisma generate
 ```
 
-This command has now generated your second migration inside of `prisma/migrations`, and you can
-start to see how this becomes a historical record of how your database evolves over time. This
-script also run the Prisma migration, so your new models and types are ready-to-use.
+The first command has now generated a new migration inside of `prisma/migrations`, and you can start
+to see how this becomes a historical record of how your database evolves over time. It also runs the
+Prisma migration, and the second command re-generates Prisma Client, so your new models and types
+are ready-to-use.
 
 That might feel like a lot of steps, but the workflow will become automatic by the end of this
 tutorial!
@@ -341,7 +343,7 @@ authenticated user. Use the following code in `src/auth.ts` and add a function f
 
 ```ts title="src/auth.ts"
 import { JwtPayload, verify } from 'jsonwebtoken'
-import { PrismaClient, User } from '@prisma/client'
+import { PrismaClient, User } from './generated/prisma/client'
 
 export const APP_SECRET = 'this is my secret'
 
@@ -377,10 +379,12 @@ Now, modify your `createContext` function in `src/context.ts` function to call t
 
 ```ts title="src/context.ts"
 import { YogaInitialContext } from 'graphql-yoga'
-import { PrismaClient, User } from '@prisma/client'
+import { PrismaBetterSqlite3 } from '@prisma/adapter-better-sqlite3'
 import { authenticateUser } from './auth'
+import { PrismaClient, User } from './generated/prisma/client'
 
-const prisma = new PrismaClient()
+const adapter = new PrismaBetterSqlite3({ url: 'file:./dev.db' })
+const prisma = new PrismaClient({ adapter })
 
 export type GraphQLContext = {
   prisma: PrismaClient
@@ -544,7 +548,7 @@ In `src/schema.ts`, add a field resolvers for `User.links` to your `resolvers` v
 
 ```ts title="src/schema.ts"
 // ... other imports ...
-import { Link, User } from '@prisma/client'
+import { Link, User } from './generated/prisma/client'
 
 const resolvers = {
   // ... other resolver maps ...
