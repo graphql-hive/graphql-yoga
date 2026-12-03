@@ -6,6 +6,22 @@ import { findSnippetMismatch, type Block, type Chapter } from './mdx.ts';
 
 export const SOLUTIONS_DIR = join(import.meta.dirname, '..', 'solutions');
 
+/**
+ * The port of the GraphQL server. The tutorial uses 4000; when that port is taken on your machine,
+ * set `TUTORIAL_TEST_PORT` to run the test on another one.
+ */
+export const PORT = Number(process.env['TUTORIAL_TEST_PORT'] || 4000);
+export const GRAPHQL_URL = `http://localhost:${PORT}/graphql`;
+
+/** Moves the code and commands of the tutorial from port 4000 to `PORT`. */
+export function withPort(text: string) {
+  return PORT === 4000
+    ? text
+    : text
+        .replaceAll('localhost:4000', `localhost:${PORT}`)
+        .replaceAll('listen(4000,', `listen(${PORT},`);
+}
+
 const env: NodeJS.ProcessEnv = {
   ...process.env,
   // keep the output of the tools free of noise and the runs reproducible
@@ -53,12 +69,12 @@ export class Project {
 
   write(file: string, content: string) {
     mkdirSync(dirname(this.path(file)), { recursive: true });
-    writeFileSync(this.path(file), content);
+    writeFileSync(this.path(file), withPort(content));
   }
 
   /** Runs a shell script and fails with its output when it exits with an error. */
   run(script: string, opts: { cwd?: string; timeoutMs?: number } = {}): RunResult {
-    const res = spawnSync('sh', ['-e', '-c', script], {
+    const res = spawnSync('sh', ['-e', '-c', withPort(script)], {
       cwd: opts.cwd ?? this.dir,
       env,
       encoding: 'utf8',
@@ -157,7 +173,7 @@ export class Project {
   async startServer(script: 'start' | 'dev') {
     const server = new Server(this.dir, ['npm', 'run', script]);
     await server.ready(
-      'Server is running on http://localhost:4000/graphql',
+      `Server is running on ${GRAPHQL_URL}`,
       `${GRAPHQL_URL}?query=%7B__typename%7D`,
     );
     return server;
@@ -170,8 +186,6 @@ export class Project {
     return server;
   }
 }
-
-export const GRAPHQL_URL = 'http://localhost:4000/graphql';
 
 export class Server {
   private readonly child: ChildProcess;
