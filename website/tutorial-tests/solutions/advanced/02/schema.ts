@@ -114,7 +114,7 @@ const resolvers = {
     },
     me(parent: unknown, args: {}, context: GraphQLContext) {
       if (context.currentUser === null) {
-        throw new Error('Unauthenticated!')
+        throw new GraphQLError('Unauthenticated!')
       }
 
       return context.currentUser
@@ -236,13 +236,13 @@ const resolvers = {
         where: { email: args.email }
       })
       if (!user) {
-        throw new Error('No such user found')
+        throw new GraphQLError('No such user found')
       }
 
       // 2
       const valid = await compare(args.password, user.password)
       if (!valid) {
-        throw new Error('Invalid password')
+        throw new GraphQLError('Invalid password')
       }
 
       const token = sign({ userId: user.id }, APP_SECRET)
@@ -270,7 +270,7 @@ const resolvers = {
       })
 
       if (vote !== null) {
-        throw new Error(`Already voted for link: ${args.linkId}`)
+        throw new GraphQLError(`Already voted for link: ${args.linkId}`)
       }
 
       // 4

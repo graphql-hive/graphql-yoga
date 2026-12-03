@@ -21,11 +21,11 @@ npm i -D --save-exact @graphql-codegen/cli@8.0.0 @eddeee888/gcg-typescript-resol
   generate code from your GraphQL schema.
 - `@eddeee888/gcg-typescript-resolver-files` is a GraphQL Code Generator preset, written
   specifically for GraphQL servers. It automatically generates TypeScript types and resolver files.
-  It also runs statical analysis to ensure type-safety.
+  It also runs static analysis to ensure type-safety.
 
 So far, you've been keeping a lot of code together for simplicity. This new setup requires your
-project to be structured in a way that it is still maintainable at scale. Most noticable, schema
-type definitions and resolvers are separated into different files.
+project to be structured in a way that it is still maintainable at scale. Most notably, schema type
+definitions and resolvers are separated into different files.
 
 Let's start by creating a new folder `src/schema/base` and move the type definitions to a file
 called `schema.graphql` under this folder:
@@ -358,7 +358,7 @@ changes. In other words, your schema and mappers are the source of truth, and th
 are the derived output.
 
 For the reason above, it is recommended to _not_ commit these files to your version control, nor run
-your development tools (such as linting and formatting) on them to avoid noise and unncessary work.
+your development tools (such as linting and formatting) on them to avoid noise and unnecessary work.
 As long as you keep the generated files up-to-date with your schema and mappers, typecheck should
 work correctly.
 
@@ -368,12 +368,11 @@ To ignore these generated files, add them to your tools' ignore file:
 # .gitignore
 *.generated.*
 
-# .eslintignore
-*.generated.*
-
 # .prettierignore
 *.generated.*
 ```
+
+If you use ESLint, add `'**/*.generated.*'` to the `ignores` of your `eslint.config.js` as well.
 
 ## Summary
 

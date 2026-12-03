@@ -123,8 +123,10 @@ slightly different than the ones for queries and mutations:
 1. Rather than returning any data directly, they return an `AsyncIterator` which subsequently is
    used by the GraphQL server to push the event data to the client.
 1. Subscription resolvers are wrapped inside an object and need to be provided as the value for a
-   `subscribe` field. You also need to provide another field called `resolve` that actually returns
-   the data from the data emitted by the `AsyncIterator`.
+   `subscribe` field. You can also provide a `resolve` function that maps each value emitted by the
+   `AsyncIterator` to the value of the field. Without it, the value of the field is read from the
+   emitted value by the name of the field, which is why the events below are shaped like
+   `{ newLink }`.
 
 <Callout>
   Iterators in JavaScript bring the concept of iteration directly into the core language and provide
@@ -177,7 +179,7 @@ of `AsyncIterable` that listens to the `newLink` event. This will be the trigger
 subscriptions. So in case of an active subscription, the `AsyncIterable` will be created, and a
 listener for the events will be active.
 
-Then, on every value emitted for that event, you'll get our `resolve` function called with the event
+Then, on every value emitted for that event, GraphQL Yoga reads the `newLink` field from the event
 _payload_ (that matches the structure that you use for our events declaration in `PubSubChannels`).
 
 ### Emitting PubSub events in mutation resolvers
@@ -236,8 +238,8 @@ Next, open two browser windows and navigate both to the endpoint of your GraphQL
 `http://localhost:4000/graphql`.
 
 As you might guess, you'll use one GraphiQL to send a subscription query and thereby create a
-permanent websocket connection to the server. The second one will be used to send a `postLink`
-mutation which triggers the subscription.
+long-lived Server-Sent Events connection to the server. The second one will be used to send a
+`postLink` mutation which triggers the subscription.
 
 In one GraphiQL, send the following subscription:
 
@@ -426,7 +428,7 @@ const resolvers = {
       })
 
       if (vote !== null) {
-        throw new Error(`Already voted for link: ${args.linkId}`)
+        throw new GraphQLError(`Already voted for link: ${args.linkId}`)
       }
 
       // 4

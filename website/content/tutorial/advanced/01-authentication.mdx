@@ -62,7 +62,7 @@ and you'll get the hang of it as you go! For a deeper dive on relations with Pri
 ### Updating Prisma Client
 
 This is a great time to refresh your memory on the workflow we described for your project at the end
-of chapter 4!
+of chapter 6 of the basic tutorial!
 
 After every change you make to the data model, you need to migrate your database and then
 re-generate Prisma Client.
@@ -165,12 +165,18 @@ And to get better integration with TypeScript, you need to install the typing li
 npm i -D --save-exact @types/jsonwebtoken@9.0.10
 ```
 
-Create a new file called `src/auth.ts`, and for now just app a simple variable to hold our signing
+Create a new file called `src/auth.ts`, and for now just add a simple variable to hold our signing
 secret (you'll later use that as the base for our encryption):
 
 ```ts title="src/auth.ts"
 export const APP_SECRET = 'this is my secret'
 ```
+
+<Callout type="warning">
+  Anyone who knows this secret can create valid tokens for any user. In a real application, keep it
+  out of your code, for example by reading it from an environment variable
+  (`process.env.APP_SECRET`) that you set with `node --env-file=.env`.
+</Callout>
 
 #### Implementing signup resolvers
 
@@ -213,7 +219,7 @@ Let's use the good ol' numbered comments again to understand what's going on her
 `signup`.
 
 1. In the `signup` mutation, the first thing to do is encrypt the `User`'s password using the
-   `bcryptjs` library which you'll install soon.
+   `bcryptjs` library you installed above.
 1. The next step is to use your `PrismaClient` instance (via `prisma` as we covered in the steps
    about `context`) to store the new `User` record in the database.
 1. You're then generating a JSON Web Token which is signed with an `APP_SECRET`. You still need to
@@ -248,6 +254,7 @@ Add the following right under the `signup` mutation:
 ```ts
 // ... other imports ...
 import { compare, hash } from 'bcryptjs'
+import { GraphQLError } from 'graphql'
 
 const resolvers = {
   // ... other resolver maps ...
@@ -263,13 +270,13 @@ const resolvers = {
         where: { email: args.email }
       })
       if (!user) {
-        throw new Error('No such user found')
+        throw new GraphQLError('No such user found')
       }
 
       // 2
       const valid = await compare(args.password, user.password)
       if (!valid) {
-        throw new Error('Invalid password')
+        throw new GraphQLError('Invalid password')
       }
 
       const token = sign({ userId: user.id }, APP_SECRET)
@@ -281,7 +288,7 @@ const resolvers = {
 }
 ```
 
-And if you'll open Playground, you should be able to login with the user you previously created:
+And if you open GraphiQL, you should be able to login with the user you previously created:
 
 ```graphql
 mutation {
@@ -314,6 +321,11 @@ Now on the `login` mutation!
 1. The next step is to compare the provided password with the one that is stored in the database. If
    the two don't match, you're returning an error as well.
 1. In the end, you're returning `token` and `user` again.
+
+<Callout>
+  Like in the [error handling chapter](/tutorial/basic/09-error-handling), the errors the client
+  should see are thrown as a `GraphQLError`. Any other error would be masked as `Unexpected error.`
+</Callout>
 
 ### Detecting the current user
 
@@ -353,29 +365,32 @@ export async function authenticateUser(
   prisma: PrismaClient,
   request: Request
 ): Promise<User | null> {
+  // 1
   const header = request.headers.get('authorization')
-  if (header !== null) {
-    // 1
-    const token = header.split(' ')[1]
+  if (header === null) {
+    return null
+  }
+  const token = header.split(' ')[1]
+  try {
     // 2
     const tokenPayload = verify(token, APP_SECRET) as JwtPayload
     // 3
-    const userId = tokenPayload.userId
+    return await prisma.user.findUnique({ where: { id: tokenPayload.userId } })
+  } catch {
     // 4
-    return await prisma.user.findUnique({ where: { id: userId } })
+    return null
   }
-
-  return null
 }
 ```
 
 So what happened here?
 
-1. Take the `Authorization` for the incoming HTTP request headers.
+1. Take the token from the `Authorization` header of the incoming HTTP request.
 2. Use `verify` of `jsonwebtoken` to check that the token is valid, and extract the `userId` from
    the token payload.
 3. Use Prisma API to fetch the user from the database.
-4. Return the current user, or `null` in case of missing/invalid token.
+4. Return `null` in case of an invalid token, so that the request is handled like the request of a
+   user who is not logged in.
 
 Now, modify your `createContext` function in `src/context.ts` function to call this function:
 
@@ -427,7 +442,7 @@ const resolvers = {
     // ... other Query Object Type field resolver functions ...
     me(parent: unknown, args: {}, context: GraphQLContext) {
       if (context.currentUser === null) {
-        throw new Error('Unauthenticated!')
+        throw new GraphQLError('Unauthenticated!')
       }
 
       return context.currentUser
@@ -486,7 +501,7 @@ const resolvers = {
       context: GraphQLContext
     ) {
       if (context.currentUser === null) {
-        throw new Error('Unauthenticated!')
+        throw new GraphQLError('Unauthenticated!')
       }
 
       const newLink = await context.prisma.link.create({

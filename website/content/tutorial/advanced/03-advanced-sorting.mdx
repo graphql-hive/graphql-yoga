@@ -55,7 +55,7 @@ const resolvers = {
   // ... other resolvers ...
   Query: {
     // ... other resolvers ...
-    feed(
+    async feed(
       parent: unknown,
       args: {
         filterNeedle?: string
@@ -78,10 +78,16 @@ const resolvers = {
           }
         : {}
 
+      const take = applyTakeConstraints({
+        min: 1,
+        max: 50,
+        value: args.take ?? 30
+      })
+
       return context.prisma.link.findMany({
         where,
         skip: args.skip,
-        take: args.take,
+        take,
         orderBy: args.orderBy
       })
     }

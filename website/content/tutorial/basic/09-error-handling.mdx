@@ -214,8 +214,8 @@ You will receive a response with the
 }
 ```
 
-As you might have noticed, GraphQL Yoga will exclude wrapped errors thrown within the resolvers from
-masking the error masking.
+As you might have noticed, GraphQL Yoga does not mask errors of the type `GraphQLError` thrown
+within the resolvers.
 
 That means every time you want to expose an error to the outside world you should throw such an
 error.
@@ -386,7 +386,7 @@ const resolvers = {
 
 The regex `/^(\d+)$/` simply verifies that every character within the `value` is a digit. In case
 the value includes a non-digit character, you simply return `null` and then reject the resolver with
-a `GraphQLYogaError` error.
+a `GraphQLError`.
 
 Returning `null` instead of returning `NaN` is the better choice here, as it allows nice TypeScript
 checks (`linkId === null`).
@@ -427,6 +427,6 @@ sanitized and validated!
 
 ## Optional Exercise
 
-As an optional exercise for interiorizing the knowledge, you can now also implement validation of
+As an optional exercise for internalizing the knowledge, you can now also implement validation of
 the `body` argument of `Mutation.postCommentOnLink` and argument sanitization for the
 `Mutation.postLink` field. You wouldn't want anyone to post an empty comment or invalid link, right?

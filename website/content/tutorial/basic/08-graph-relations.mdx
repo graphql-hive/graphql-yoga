@@ -20,7 +20,7 @@ The first thing you need is a way to represent the comment data in the database.
 add a `Comment` type to your Prisma data model.
 
 You'll also want to add a _relation_ between the `Comment` and the existing `Link` type to express
-that `Comments`s are _posted_ on `Links`s.
+that `Comment`s are _posted_ on `Link`s.
 
 Open `prisma/schema.prisma` and add the following code, making sure to also update your existing
 `Link` model accordingly:
@@ -44,7 +44,7 @@ model Comment {
 ```
 
 Notice how you're adding a new _relation field_ called `comments` to the `Link` model that points to
-a list of `Comment` instances. The `Comment` model then has a `link` field that point's to the
+a list of `Comment` instances. The `Comment` model then has a `link` field that points to the
 associated `Link` instance.
 
 To hint this relation to Prisma, the `link` field on the `Comment` model must be annotated with
@@ -74,7 +74,7 @@ list of rows.
 ## Updating Prisma Client
 
 This is a great time to refresh your memory on the workflow we described for your project at the end
-of chapter 4!
+of chapter 6!
 
 After every change you make to the data model, you need to migrate your database and then
 re-generate Prisma Client.
