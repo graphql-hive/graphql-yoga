@@ -543,7 +543,14 @@ chapter('advanced/01-authentication', async ch => {
   deepStrictEqual(me.data, { me: { id: '1', name: 'Dotan Simha' } });
 
   const unauthenticated = await graphql('mutation { postLink(url: "a", description: "b") { id } }');
-  equal(unauthenticated.errors?.[0]?.message, 'Unexpected error.');
+  equal(unauthenticated.errors?.[0]?.message, 'Unauthenticated!');
+  // an invalid token is handled like a missing one
+  const invalid = await graphql('{ me { id } }', { token: 'not-a-jwt' });
+  equal(invalid.errors?.[0]?.message, 'Unauthenticated!');
+  const wrongPassword = await graphql(
+    'mutation { login(email: "test@mail.com", password: "wrong") { token } }',
+  );
+  equal(wrongPassword.errors?.[0]?.message, 'Invalid password');
   const post = await runOperation(
     ch,
     ch.find({ lang: 'graphql', includes: 'postLink(url: "www.graphqlconf.org"' }),
@@ -651,7 +658,7 @@ chapter('advanced/02-subscriptions', async ch => {
     voteSub.close();
   }
   const again = await graphql('mutation { vote(linkId: "1") { id } }', { token });
-  equal(again.errors?.[0]?.message, 'Unexpected error.');
+  equal(again.errors?.[0]?.message, 'Already voted for link: 1');
   deepStrictEqual(await graphql('{ feed(take: 1) { votes { user { name } } } }'), {
     data: { feed: [{ votes: [{ user: { name: 'Dotan Simha' } }] }] },
   });

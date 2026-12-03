@@ -58,9 +58,9 @@ const resolvers = {
 
 If no `filterNeedle` argument value is provided, then the `where` object will be just an empty
 object and no filtering conditions will be applied by Prisma Client when it resolves the data for
-the `Query.links` field.
+the `Query.feed` field.
 
-In cases where there is a `filterNeedle` argument provided when executing the `Query.links` field
+In cases where there is a `filterNeedle` argument provided when executing the `Query.feed` field
 resolver, you're constructing a `where` object that expresses our two filter conditions from above.
 This `where` argument is used by Prisma to filter out those `Link` elements that don't adhere to the
 specified conditions.
@@ -108,9 +108,9 @@ Limit and offset have different names in the Prisma API:
   collecting the items to be returned. If `skip` is not provided, it's `0` by default. The
   pagination then always starts from the beginning of the list.
 
-So, go ahead and add the `skip` and `take` arguments to the `Query.field` field definition.
+So, go ahead and add the `skip` and `take` arguments to the `Query.feed` field definition.
 
-Open your schema definitions and adjust the `Query.field` field to have a `skip` and `take` argument
+Open your schema definitions and adjust the `Query.feed` field to have a `skip` and `take` argument
 of the `Int` type defined:
 
 ```graphql
@@ -119,8 +119,6 @@ type Query {
   feed(filterNeedle: String, skip: Int, take: Int): [Link!]!
 }
 ```
-
-Now, adjust the field resolver function implementation:
 
 And now adjust the implementation of the `Query.feed` resolver function:
 
@@ -153,9 +151,8 @@ const resolvers = {
 }
 ```
 
-All that's changing here is that the invocation of the `links` query now receives two additional
-arguments which might be carried by the incoming `args` object. Again, Prisma will take care of the
-rest.
+All that's changing here is that the `findMany` call now receives two additional arguments which
+might be carried by the incoming `args` object. Again, Prisma will take care of the rest.
 
 You can test the pagination API with the following query operation which returns the second `Link`
 from the list:
@@ -276,5 +273,5 @@ As expected, you receive an error:
 
 ## Optional Exercise
 
-As an optional exercise for interiorizing the knowledge, you can now also implement validation of
+As an optional exercise for internalizing the knowledge, you can now also implement validation of
 the `skip` argument of `Query.feed` field and prohibit using negative numbers.

@@ -39,7 +39,7 @@ const resolvers = {
   Mutation: {
     postLink: (parent: unknown, args: { description: string; url: string }) => {
       // 1
-      let idCount = links.length
+      const idCount = links.length
 
       // 2
       const link: Link = {

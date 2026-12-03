@@ -34,8 +34,8 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        # the Node.js versions the tutorial asks for
-        node-version: [22, 24]
+        # the Node.js versions the tutorial supports
+        node-version: [22, 24, 26]
     steps:
       - name: Checkout Repository
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1

@@ -13,6 +13,15 @@ const parseIntSafe = (value: string): number | null => {
   return null
 }
 
+const applyTakeConstraints = (params: { min: number; max: number; value: number }) => {
+  if (params.value < params.min || params.value > params.max) {
+    throw new GraphQLError(
+      `'take' argument value '${params.value}' is outside the valid range of '${params.min}' to '${params.max}'.`
+    )
+  }
+  return params.value
+}
+
 const typeDefinitions = /* GraphQL */ `
   type Query {
     info: String!
@@ -82,7 +91,7 @@ const typeDefinitions = /* GraphQL */ `
 const resolvers = {
   Query: {
     info: () => `This is the API of a Hackernews Clone`,
-    feed(
+    async feed(
       parent: unknown,
       args: {
         filterNeedle?: string
@@ -105,10 +114,16 @@ const resolvers = {
           }
         : {}
 
+      const take = applyTakeConstraints({
+        min: 1,
+        max: 50,
+        value: args.take ?? 30
+      })
+
       return context.prisma.link.findMany({
         where,
         skip: args.skip,
-        take: args.take,
+        take,
         orderBy: args.orderBy
       })
     },
@@ -119,7 +134,7 @@ const resolvers = {
     },
     me(parent: unknown, args: {}, context: GraphQLContext) {
       if (context.currentUser === null) {
-        throw new Error('Unauthenticated!')
+        throw new GraphQLError('Unauthenticated!')
       }
 
       return context.currentUser
@@ -241,13 +256,13 @@ const resolvers = {
         where: { email: args.email }
       })
       if (!user) {
-        throw new Error('No such user found')
+        throw new GraphQLError('No such user found')
       }
 
       // 2
       const valid = await compare(args.password, user.password)
       if (!valid) {
-        throw new Error('Invalid password')
+        throw new GraphQLError('Invalid password')
       }
 
       const token = sign({ userId: user.id }, APP_SECRET)
@@ -275,7 +290,7 @@ const resolvers = {
       })
 
       if (vote !== null) {
-        throw new Error(`Already voted for link: ${args.linkId}`)
+        throw new GraphQLError(`Already voted for link: ${args.linkId}`)
       }
 
       // 4

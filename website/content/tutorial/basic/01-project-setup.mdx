@@ -10,10 +10,8 @@ projects, and how to setup the development scripts.
 
 ## Requirements
 
-- Have NodeJS installed on your operation system
-  ([instructions](https://nodejs.org/en/download/package-manager)). You can use any recent version
-  (20.19 or newer, 22.12 or newer, or 24), but, we highly recommend using the stable Node.js 22 LTS
-  release.
+- Have Node.js installed on your operating system ([instructions](https://nodejs.org/en/download)).
+  You can use Node.js 22.12 or newer, but we recommend the current LTS release, Node.js 26.
 - Your favorite terminal configured (you are going to use it a lot!)
 - Run `node -v`, `npm -v`, `npx -v` in your terminal and make sure these commands are available for
   use.
@@ -42,7 +40,7 @@ To add TypeScript supports for your NodeJS project, do the following:
 In your project directory, install the packages required to run a TypeScript project:
 
 ```sh npm2yarn
-npm i -D --save-exact typescript@7.0.2 @types/node@22.20.7 tsx@4.23.15 cross-env@10.1.0
+npm i -D --save-exact typescript@7.0.2 @types/node@26.6.11 tsx@4.23.15 cross-env@10.1.0
 ```
 
 This will add the dependencies to your project under the `node_modules` folder, and update the
@@ -52,10 +50,17 @@ The command above installs the following libraries:
 
 - `typescript` is the basic TypeScript language support and compiler.
 - `@types/node` is a package that contains the basic TypeScript types for Node.js environment.
-- `tsx` is a library that allow you to run `.ts` files directly, without a compilation step to
-  JavaScript and automatically re-run your files after you apply file changes.
-- `cross-env` allows providing environment variables cross-platform (windows environment variables
+- `tsx` is a library that allows you to run `.ts` files directly, without a compilation step to
+  JavaScript, and automatically re-runs your files after you apply file changes.
+- `cross-env` allows providing environment variables cross-platform (Windows environment variables
   are different 🤷).
+
+<Callout>
+  Recent Node.js versions can run `.ts` files on their own, by stripping the types. Node.js then
+  expects the full file name, including `.ts`, in every relative import, and `import type` for
+  imports of types only. `tsx` accepts the imports you will write in this tutorial as they are,
+  which is why you are using it here.
+</Callout>
 
 Now, initialize a new TypeScript configuration for your project using the following command:
 
@@ -102,7 +107,7 @@ with the following:
     "start": "tsx src/main.ts"
   },
   "devDependencies": {
-    "@types/node": "22.20.7",
+    "@types/node": "26.6.11",
     "cross-env": "10.1.0",
     "tsx": "4.23.15",
     "typescript": "7.0.2"
