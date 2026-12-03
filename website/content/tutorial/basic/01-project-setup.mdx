@@ -42,7 +42,7 @@ To add TypeScript supports for your NodeJS project, do the following:
 In your project directory, install the packages required to run a TypeScript project:
 
 ```sh npm2yarn
-npm i -D --save-exact typescript@5.7.2 @types/node@22.10.1 tsx@4.19.2 cross-env@7.0.3
+npm i -D --save-exact typescript@7.0.2 @types/node@22.20.7 tsx@4.23.15 cross-env@10.1.0
 ```
 
 This will add the dependencies to your project under the `node_modules` folder, and update the
@@ -68,6 +68,27 @@ This will create a `tsconfig.json` file in your project. The
 and it exists per-project. This is where you tell TypeScript compiler which files to compile and how
 to compile.
 
+The generated file comes with many options commented out, and some strict defaults for libraries.
+Since `tsx` runs your TypeScript files directly, the TypeScript compiler only needs to check your
+types. Replace the contents of `tsconfig.json` with the following:
+
+```json title="tsconfig.json"
+{
+  "compilerOptions": {
+    "target": "esnext",
+    "module": "preserve",
+    "moduleResolution": "bundler",
+    "types": ["node"],
+    "strict": true,
+    "esModuleInterop": true,
+    "skipLibCheck": true,
+    "noEmit": true
+  }
+}
+```
+
+You can check the types of your project at any time by running `npx tsc` in your terminal.
+
 To make it easier to run your project, replace the `"scripts"` section in your `package.json` file
 with the following:
 
@@ -81,10 +102,10 @@ with the following:
     "start": "tsx src/main.ts"
   },
   "devDependencies": {
-    "@types/node": "22.10.1",
-    "cross-env": "7.0.3",
-    "tsx": "4.19.2",
-    "typescript": "5.7.2"
+    "@types/node": "22.20.7",
+    "cross-env": "10.1.0",
+    "tsx": "4.23.15",
+    "typescript": "7.0.2"
   }
 }
 ```
@@ -131,7 +152,7 @@ configured.
 Let's add Prettier to our project, to make sure our files always look consistent:
 
 ```sh npm2yarn
-npm i -D --save-exact prettier@3.4.2
+npm i -D --save-exact prettier@3.10.1
 ```
 
 and run it:

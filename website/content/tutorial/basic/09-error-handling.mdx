@@ -61,6 +61,7 @@ Again, this should yield the following error response:
       ],
       "path": ["postCommentOnLink"],
       "extensions": {
+        "code": "INTERNAL_SERVER_ERROR",
         "originalError": {
           "message": "\nInvalid `context.prisma.comment.create()` invocation in\nhackernews/src/schema.ts:69:52\n\n   66   args: { linkId: string; body: string },\n   67   context: GraphQLContext,\n   68 ) => {\n→  69   const comment = await context.prisma.comment.create(\n  Foreign key constraint violated on the foreign key",
           "stack": "Error: \nInvalid `context.prisma.comment.create()` invocation in\nhackernews/src/schema.ts:69:52\n\n   66   args: { linkId: string; body: string },\n   67   context: GraphQLContext,\n   68 ) => {\n→  69   const comment = await context.prisma.comment.create(\n  Foreign key constraint violated on the foreign key\n    at cb (hackernews/node_modules/@prisma/client/runtime/index.js:38703:17)\n    at PrismaClient._request (hackernews/node_modules/@prisma/client/runtime/index.js:40859:18)"
@@ -115,7 +116,10 @@ Now you can see that there is no `originalError` within the errors array of the 
           "column": 3
         }
       ],
-      "path": ["postCommentOnLink"]
+      "path": ["postCommentOnLink"],
+      "extensions": {
+        "code": "INTERNAL_SERVER_ERROR"
+      }
     }
   ],
   "data": null
@@ -285,6 +289,7 @@ What the heck is happening now?
       ],
       "path": ["postCommentOnLink"],
       "extensions": {
+        "code": "INTERNAL_SERVER_ERROR",
         "originalError": {
           "message": "\nInvalid `.create()` invocation in\nhackernews/src/schema.ts:93:10\n\n  90   context: GraphQLContext\n  91 ) {\n  92   const newComment = await context.prisma.comment\n→ 93     .create({\n           data: {\n             body: \"This is my second comment!\",\n             linkId: NaN,\n         +   link: {\n         +     create: LinkCreateWithoutCommentsInput | LinkUncheckedCreateWithoutCommentsInput,\n         +     connectOrCreate: LinkCreateOrConnectWithoutCommentsInput,\n         +     connect: LinkWhereUniqueInput\n         +   }\n           }\n         })\n\nArgument `link` is missing.",
           "stack": "PrismaClientValidationError: \nInvalid `.create()` invocation in\nhackernews/src/schema.ts:93:10\n\n  90   context: GraphQLContext\n  91 ) {\n  92   const newComment = await context.prisma.comment\n→ 93     .create({\n           data: {\n             body: \"This is my second comment!\",\n             linkId: NaN,\n         +   link: {\n         +     create: LinkCreateWithoutCommentsInput | LinkUncheckedCreateWithoutCommentsInput,\n         +     connectOrCreate: LinkCreateOrConnectWithoutCommentsInput,\n         +     connect: LinkWhereUniqueInput\n         +   }\n           }\n         })\n\nArgument `link` is missing.\n    at throwValidationException (hackernews/node_modules/@prisma/client/src/runtime/core/errorRendering/throwValidationException.ts:46:9)\n    at vn.handleRequestError (hackernews/node_modules/@prisma/client/src/runtime/RequestHandler.ts:212:7)\n    at vn.handleAndLogRequestError (hackernews/node_modules/@prisma/client/src/runtime/RequestHandler.ts:184:12)"

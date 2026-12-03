@@ -64,6 +64,7 @@ chapter('basic/01-project-setup', ch => {
   project.runBlock(ch, ch.find({ includes: 'mkdir hackernews-node-ts' }), { cwd: root });
   project.runBlock(ch, ch.find({ includes: 'npm i -D --save-exact typescript' }));
   project.runBlock(ch, ch.find({ includes: 'npx tsc --init' }));
+  project.writeBlock(ch, ch.find({ title: 'tsconfig.json' }));
 
   // "replace the `scripts` section in your `package.json` file with the following"
   const sample = JSON.parse(ch.get({ title: 'package.json' }).code);
@@ -83,7 +84,7 @@ chapter('basic/01-project-setup', ch => {
 });
 
 chapter('basic/02-getting-started', ch => {
-  project.runBlock(ch, ch.find({ includes: 'npm i graphql' }));
+  project.runBlock(ch, ch.find({ includes: 'graphql@' }));
   // the schema is built up in three steps, each one a complete file
   for (const nth of [0, 1, 2]) {
     project.writeBlock(ch, ch.find({ title: 'src/schema.ts', nth }));
