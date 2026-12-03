@@ -106,8 +106,13 @@ export default defineConfig({
 
 The `url` points to a SQLite database file called `dev.db` in the root directory of your project.
 The generated config read that value from the `.env` file. Since the URL of a local SQLite file is
-not a secret, you are writing it directly into the config, and the `.env` file is not used in this
-tutorial.
+not a secret, you are writing it directly into the config. The `.env` file is not used in this
+tutorial, so you can delete it. This also makes sure that you don't commit it by mistake, since the
+`.gitignore` file that `prisma init` created does not ignore it:
+
+```sh
+rm .env
+```
 
 Remember the GraphQL schema that you've been working with until now? Well, Prisma has a schema, too!
 Inside the `prisma` directory that was created in the last step, you'll see a file called

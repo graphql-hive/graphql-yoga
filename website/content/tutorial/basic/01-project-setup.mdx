@@ -160,6 +160,20 @@ Let's add Prettier to our project, to make sure our files always look consistent
 npm i -D --save-exact prettier@3.10.1
 ```
 
+By default, Prettier ends statements with semicolons, uses double quotes and wraps every arrow
+function parameter in parentheses. The code in this tutorial does neither, so tell Prettier about
+the code style by creating a `.prettierrc.json` file in your project directory:
+
+```json title=".prettierrc.json"
+{
+  "semi": false,
+  "singleQuote": true,
+  "trailingComma": "none",
+  "arrowParens": "avoid",
+  "printWidth": 100
+}
+```
+
 and run it:
 
 ```sh

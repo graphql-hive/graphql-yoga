@@ -134,8 +134,9 @@ You will see a new folder `src/schema` created with the following files:
 5. `types.generated.ts` file contains the generated types.
 
 Note that the generated root-level resolver files do not have any implementation yet, and there is
-no object type resolvers. In the next section, you will learn how to migrate the existing
-implementation.
+no object type resolvers. In the next sections, you will learn how to migrate the existing
+implementation. Until every generated resolver is implemented, `npx tsc` reports an error for each
+resolver that is still empty. That's expected: the types make sure that you don't forget one.
 
 ## Migrate logic to new resolvers
 
@@ -151,7 +152,8 @@ export const feed: NonNullable<QueryResolvers['feed']> = async (_parent, _arg, _
 }
 ```
 
-It should be trivial to bring the existing logic over:
+It should be trivial to bring the existing logic over, together with the `applyTakeConstraints`
+helper and the `GraphQLError` import that it uses:
 
 ```ts title="src/schema/base/resolvers/Query/feed.ts"
 export const feed: NonNullable<QueryResolvers['feed']> = async (_parent, args, context) => {
@@ -328,10 +330,149 @@ export const Comment: CommentResolvers = {
 }
 ```
 
+## Migrate the remaining resolvers
+
+The generated files of `Query.info`, `Query.comment`, `Mutation.postLink` and
+`Mutation.postCommentOnLink` are still empty, and TypeScript also reports an error in `Link.ts`:
+`Link.comments` returns Prisma's `Comment` objects, while the generated types expect objects of the
+GraphQL `Comment` type. Let's fix these before switching the server to the generated code.
+
+### Comment mapper
+
+Just like `Link`, the GraphQL `Comment` type is resolved from Prisma's `Comment`, so add it as a
+mapper too:
+
+```ts title="src/schema/base/schema.mappers.ts"
+import type { Comment, Link } from '../../generated/prisma/client'
+
+export type LinkMapper = Link
+
+export type CommentMapper = Comment
+```
+
+Prisma's `Comment` has a `createdAt` field of type `Date`, while `Comment.createdAt` is a `String`
+in the GraphQL schema. When you run `npx graphql-codegen`, Server Preset notices that the types are
+not compatible, and adds a `createdAt` resolver to `src/schema/base/resolvers/Comment.ts`:
+
+```ts title="src/schema/base/resolvers/Comment.ts"
+import type { CommentResolvers } from './../../types.generated'
+
+export const Comment: CommentResolvers = {
+  /* Implement Comment resolver logic here */
+  createdAt: ({ createdAt }, _arg, _ctx) => {
+    /* Comment.createdAt resolver is required because Comment.createdAt and CommentMapper.createdAt are not compatible */
+    return createdAt
+  }
+}
+```
+
+Until now, GraphQL turned the `Date` into a string for you, which gave the timestamp in
+milliseconds. Make that explicit, so that the API keeps returning the same values:
+
+```ts title="src/schema/base/resolvers/Comment.ts"
+import type { CommentResolvers } from './../../types.generated'
+
+export const Comment: CommentResolvers = {
+  // `createdAt` is a `Date` in Prisma and a `String` in the GraphQL schema, which used to be
+  // serialized as the timestamp in milliseconds
+  createdAt: parent => String(parent.createdAt.getTime())
+}
+```
+
+### The rest of the root-level resolvers
+
+Finally, move the implementation of the remaining root-level resolvers to their generated files:
+
+```ts title="src/schema/base/resolvers/Query/info.ts"
+import type { QueryResolvers } from './../../../types.generated'
+
+export const info: NonNullable<QueryResolvers['info']> = () => {
+  return `This is the API of a Hackernews Clone`
+}
+```
+
+```ts title="src/schema/base/resolvers/Query/comment.ts"
+import type { QueryResolvers } from './../../../types.generated'
+
+export const comment: NonNullable<QueryResolvers['comment']> = async (_parent, args, context) => {
+  return context.prisma.comment.findUnique({
+    where: { id: parseInt(args.id) }
+  })
+}
+```
+
+```ts title="src/schema/base/resolvers/Mutation/postLink.ts"
+import type { MutationResolvers } from './../../../types.generated'
+
+export const postLink: NonNullable<MutationResolvers['postLink']> = async (
+  _parent,
+  args,
+  context
+) => {
+  const newLink = await context.prisma.link.create({
+    data: {
+      url: args.url,
+      description: args.description
+    }
+  })
+  return newLink
+}
+```
+
+`Mutation.postCommentOnLink` brings the `parseIntSafe` helper of the
+[error handling chapter](/tutorial/basic/09-error-handling) along:
+
+```ts title="src/schema/base/resolvers/Mutation/postCommentOnLink.ts"
+import { GraphQLError } from 'graphql'
+import { Prisma } from '../../../../generated/prisma/client'
+import type { MutationResolvers } from './../../../types.generated'
+
+const parseIntSafe = (value: string): number | null => {
+  if (/^(\d+)$/.test(value)) {
+    return parseInt(value, 10)
+  }
+  return null
+}
+
+export const postCommentOnLink: NonNullable<MutationResolvers['postCommentOnLink']> = async (
+  _parent,
+  args,
+  context
+) => {
+  const linkId = parseIntSafe(args.linkId)
+  if (linkId === null) {
+    return Promise.reject(
+      new GraphQLError(`Cannot post comment on non-existing link with id '${args.linkId}'.`)
+    )
+  }
+
+  const newComment = await context.prisma.comment
+    .create({
+      data: {
+        linkId,
+        body: args.body
+      }
+    })
+    .catch((err: unknown) => {
+      if (err instanceof Prisma.PrismaClientKnownRequestError) {
+        if (err.code === 'P2003') {
+          return Promise.reject(
+            new GraphQLError(`Cannot post comment on non-existing link with id '${args.linkId}'.`)
+          )
+        }
+      }
+      return Promise.reject(err)
+    })
+  return newComment
+}
+```
+
+Run `npx graphql-codegen` once more, and `npx tsc` now checks your project without errors.
+
 ## Using generated resolvers map and type definitions
 
-Once you have migrated all the resolver logic, the last step is to use the generated resolvers map
-and type definitions to your server:
+Now that you have migrated all the resolver logic, the last step is to use the generated resolvers
+map and type definitions to your server:
 
 ```ts title="src/schema.ts"
 import { createSchema } from 'graphql-yoga'
@@ -379,11 +520,6 @@ If you use ESLint, add `'**/*.generated.*'` to the `ignores` of your `eslint.con
 In this section, you have set up GraphQL Code Generator with Server Preset in your project. This
 setup takes care of all the types and resolvers convention for you, so you can focus on developing
 your application!
-
-## Optional Exercise
-
-As an additional exercise, you can try migrating the rest of the resolvers and mappers to the new
-setup.
 
 You can find the full solution, with a commit for each step, in
 [this repository](https://github.com/Urigo/hackernews-node-ts).

@@ -4,7 +4,7 @@
  * server and sends the GraphQL operations of the tutorial, comparing the responses with the samples
  * in the tutorial. See README.md in this directory.
  */
-import { deepStrictEqual, equal, match, ok } from 'node:assert/strict';
+import { deepStrictEqual, equal, match, ok, throws } from 'node:assert/strict';
 import { cpSync, mkdtempSync, readFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -18,7 +18,7 @@ import {
   subscribe,
 } from './lib/graphql.ts';
 import { Chapter, TUTORIAL_DIR } from './lib/mdx.ts';
-import { GRAPHQL_URL, Project, type Server } from './lib/project.ts';
+import { GRAPHQL_URL, Project, withPort, type Server } from './lib/project.ts';
 
 const keep = !!process.env['TUTORIAL_TEST_DIR'];
 const root = process.env['TUTORIAL_TEST_DIR'] ?? mkdtempSync(join(tmpdir(), 'yoga-tutorial-'));
@@ -44,6 +44,8 @@ function chapter(name: string, fn: (ch: Chapter) => Promise<void> | void) {
     try {
       await fn(ch);
       ch.assertAllBlocksHandled();
+      // "Make sure to run that after each step": the code of the tutorial is formatted already
+      (name.startsWith('advanced/') ? advanced : project).run('npx prettier . --check');
     } catch (e) {
       failed = name;
       throw e;
@@ -80,6 +82,7 @@ chapter('basic/01-project-setup', ch => {
   equal(stdout.trim(), ch.get({ lang: 'text', includes: 'Hello World!' }).code.trim());
 
   project.runBlock(ch, ch.find({ includes: 'npm i -D --save-exact prettier' }));
+  project.writeBlock(ch, ch.find({ title: '.prettierrc.json' }));
   project.runBlock(ch, ch.find({ includes: 'npx prettier . --write' }));
 });
 
@@ -113,7 +116,6 @@ chapter('basic/02-getting-started', ch => {
 });
 
 chapter('basic/03-graphql-server', async ch => {
-  project.runBlock(ch, ch.find({ includes: 'npm i --save-exact graphql-yoga' }));
   project.writeBlock(ch, ch.find({ title: 'src/main.ts' }));
   project.typecheck();
   ch.skip({ includes: 'npm run dev' }, 'the test starts the server itself');
@@ -174,6 +176,7 @@ chapter('basic/06-adding-a-database', ch => {
   const config = ch.find({ lang: 'ts', title: /config\.ts$/ });
   ok(project.exists(config.title!), `prisma init did not create ${config.title}`);
   project.writeBlock(ch, config);
+  project.runBlock(ch, ch.find({ lang: 'sh', includes: 'rm .env' }));
   project.writeBlock(ch, ch.find({ title: 'prisma/schema.prisma' }));
 
   // "You will get a prompt asking you to provide a name for the migration. Let's name it init"
@@ -265,11 +268,12 @@ chapter('basic/08-graph-relations', async ch => {
     { title: 'src/schema.ts', includes: 'GraphQLContext) {}' },
     'an empty resolver, filled in below',
   );
-  ch.skip({ lang: 'graphql', includes: 'link(id: ID!): Link' }, 'optional exercise');
   project.typecheck();
 
   await startServer('dev');
-  const ops = ch.blocks.filter(b => b.lang === 'graphql' && /^(query|mutation) /.test(b.code));
+  const ops = ch.blocks.filter(
+    b => b.lang === 'graphql' && /^(query|mutation) /.test(b.code) && !b.code.includes('link {'),
+  );
   const responses = ch.blocks.filter(b => b.lang === 'json');
   equal(ops.length, 5);
   equal(responses.length, 5);
@@ -286,6 +290,29 @@ chapter('basic/08-graph-relations', async ch => {
       `"${line}" is not part of the error:\n${originalError}`,
     );
   }
+
+  // the optional exercise and its solution; chapter 9 continues without it
+  await server?.stop();
+  project.writeSolution(ch, 'src/schema.ts', 'basic/08/schema-exercise.ts', [
+    ch.find({ lang: 'graphql', includes: 'type Query {\n  link(id: ID!): Link' }),
+    ch.find({ lang: 'graphql', includes: 'comment(id: ID!): Comment\n  link(id: ID!): Link' }),
+    ch.find({ title: 'src/schema.ts', includes: 'findUniqueOrThrow' }),
+  ]);
+  project.typecheck();
+  await startServer('dev');
+  const exercise = await runOperation(
+    ch,
+    ch.find({ lang: 'graphql', includes: 'link {\n      url' }),
+  );
+  deepStrictEqual(exercise.data, {
+    comment: {
+      body: 'This is my first comment!',
+      link: { url: 'www.howtographql.com', comments: [{ body: 'This is my first comment!' }] },
+    },
+  });
+  deepStrictEqual(await graphql('{ link(id: "2") { id } missing: link(id: "999") { id } }'), {
+    data: { link: { id: '2' }, missing: null },
+  });
 });
 
 chapter('basic/09-error-handling', async ch => {
@@ -410,7 +437,8 @@ chapter('basic/11-setting-up-graphql-code-generator', async ch => {
   ch.skip({ lang: 'ts', meta: 'twoslash' }, 'illustrates a type error');
   ch.skip({ title: 'src/schema.ts (previously)' }, 'the implementation of the previous chapters');
 
-  project.writeBlock(ch, ch.find({ title: 'src/schema/base/schema.mappers.ts' }));
+  const mappers = 'src/schema/base/schema.mappers.ts';
+  project.writeBlock(ch, ch.find({ title: mappers, nth: 0 }));
   project.run(codegen.code);
   const link = 'src/schema/base/resolvers/Link.ts';
   project.assertGenerated(ch, ch.find({ title: link, nth: 0 }), link);
@@ -420,7 +448,25 @@ chapter('basic/11-setting-up-graphql-code-generator', async ch => {
   const comment = 'src/schema/base/resolvers/Comment.ts';
   project.write(comment, '');
   project.run(codegen.code);
-  project.assertGenerated(ch, ch.find({ title: comment }), comment);
+  project.assertGenerated(ch, ch.find({ title: comment, nth: 0 }), comment);
+
+  // "Migrate the remaining resolvers": until then, the empty generated resolvers fail the type check
+  throws(() => project.typecheck(), /resolvers\/Query\/info\.ts/);
+  project.writeBlock(ch, ch.find({ title: mappers, nth: 1 }));
+  project.run(codegen.code);
+  project.assertGenerated(ch, ch.find({ title: comment, nth: 1 }), comment);
+  project.writeBlock(ch, ch.find({ title: comment, nth: 2 }));
+  for (const file of [
+    'Query/info.ts',
+    'Query/comment.ts',
+    'Mutation/postLink.ts',
+    'Mutation/postCommentOnLink.ts',
+  ]) {
+    project.writeBlock(ch, ch.find({ title: `src/schema/base/resolvers/${file}` }));
+  }
+  project.run(codegen.code);
+  // "`npx tsc` now checks your project without errors"
+  project.typecheck();
 
   project.writeBlock(ch, ch.find({ title: 'src/schema.ts' }));
 
@@ -430,18 +476,6 @@ chapter('basic/11-setting-up-graphql-code-generator', async ch => {
     project.write(file!, (project.exists(file!) ? project.read(file!) : '') + `${pattern}\n`);
   }
 
-  // "As an additional exercise, you can try migrating the rest of the resolvers and mappers"
-  for (const file of [
-    'resolvers/Query/info.ts',
-    'resolvers/Query/comment.ts',
-    'resolvers/Mutation/postLink.ts',
-    'resolvers/Mutation/postCommentOnLink.ts',
-    'schema.mappers.ts',
-    'resolvers/Comment.ts',
-  ]) {
-    project.writeSolution(ch, `src/schema/base/${file}`, `basic/11/${file}`, []);
-  }
-  project.run(codegen.code);
   project.typecheck();
 
   // the server behaves as it did before the migration
@@ -596,7 +630,7 @@ chapter('advanced/02-subscriptions', async ch => {
   const curl = ch.get({ lang: 'sh', includes: 'curl -N', nth: 0 });
   const url = /(http:\/\/localhost:4000\/graphql\?query=\S+)/.exec(curl.code)![1]!;
   equal(decodeURIComponent(new URL(url).searchParams.get('query')!).trim(), operation.code.trim());
-  const sub = await subscribe(url);
+  const sub = await subscribe(withPort(url));
   try {
     const post = await runOperation(
       ch,

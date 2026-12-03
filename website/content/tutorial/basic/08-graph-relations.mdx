@@ -528,12 +528,12 @@ As an additional exercise, you can gain more hands-on experience by implementing
 `Comment.link` and `Query.link`.
 
 ```graphql
-type Comment {
-  link: Link!
-}
-
 type Query {
   link(id: ID!): Link
+}
+
+type Comment {
+  link: Link!
 }
 ```
 
@@ -541,3 +541,73 @@ Start by adding the fields to the schema definitions and then implement the actu
 
 If you are struggling check out the implementations of the previous resolvers! There is nothing new
 happening here. You can do it!
+
+<details>
+<summary>Solution</summary>
+
+Add the fields to the type definitions in `src/schema.ts`:
+
+```graphql
+type Query {
+  info: String!
+  feed: [Link!]!
+  comment(id: ID!): Comment
+  link(id: ID!): Link
+}
+
+type Comment {
+  id: ID!
+  createdAt: String!
+  body: String!
+  link: Link!
+}
+```
+
+Then add the resolvers. `Query.link` works like `Query.comment`. For `Comment.link`, the `parent` is
+the `Comment` object from Prisma, which has the `linkId` of its link. Every comment belongs to a
+link, so `findUniqueOrThrow` returns a `Link` and never `null`, as the non-null `Link!` field
+requires:
+
+```ts title="src/schema.ts"
+import type { Comment, Link } from './generated/prisma/client'
+
+const resolvers = {
+  Query: {
+    // ... other field resolver functions
+    async link(parent: unknown, args: { id: string }, context: GraphQLContext) {
+      return context.prisma.link.findUnique({
+        where: { id: parseInt(args.id) }
+      })
+    }
+  },
+  Comment: {
+    link(parent: Comment, args: {}, context: GraphQLContext) {
+      return context.prisma.link.findUniqueOrThrow({
+        where: { id: parent.linkId }
+      })
+    }
+  }
+  // ... other resolver maps ...
+}
+```
+
+Now you can go from a comment to its link and back:
+
+```graphql
+query {
+  comment(id: "1") {
+    body
+    link {
+      url
+      comments {
+        body
+      }
+    }
+  }
+}
+```
+
+The next chapters continue with the solution without the exercise, but you can keep it in your
+project.
+
+</details>
