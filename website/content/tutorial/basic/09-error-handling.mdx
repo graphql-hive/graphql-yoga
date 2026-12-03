@@ -24,8 +24,8 @@ const resolvers = {
     ) {
       const newComment = await context.prisma.comment.create({
         data: {
-          linkId: parseInt(args.linkId)
-          body: args.body,
+          linkId: parseInt(args.linkId),
+          body: args.body
         }
       })
 
@@ -286,8 +286,8 @@ What the heck is happening now?
       "path": ["postCommentOnLink"],
       "extensions": {
         "originalError": {
-          "message": "\nInvalid `.create()` invocation in\nhackernews/src/schema.ts:93:10\n\n   90   context: GraphQLContext,\n   91 ) => {\n   92   const comment = await context.prisma.comment\n→  93     .create({\n            data: {\n              body: 'This is my second comment!',\n              linkId: NaN\n              ~~~~~~\n            }\n          })\n\nUnknown arg `linkId` in data.linkId for type CommentCreateInput. Did you mean `link`? Available args:\ntype CommentCreateInput {\n  createdAt?: DateTime\n  body: String\n  link?: LinkCreateNestedOneWithoutCommentsInput\n}\n\n",
-          "stack": "Error: \nInvalid `.create()` invocation in\nhackernews/src/schema.ts:93:10\n\n   90   context: GraphQLContext,\n   91 ) => {\n   92   const comment = await context.prisma.comment\n→  93     .create({\n            data: {\n              body: 'This is my second comment!',\n              linkId: NaN\n              ~~~~~~\n            }\n          })\n\nUnknown arg `linkId` in data.linkId for type CommentCreateInput. Did you mean `link`? Available args:\ntype CommentCreateInput {\n  createdAt?: DateTime\n  body: String\n  link?: LinkCreateNestedOneWithoutCommentsInput\n}\n\n\n    at Object.validate (hackernews/node_modules/@prisma/client/runtime/index.js:34786:20)\n    at PrismaClient._executeRequest (hackernews/node_modules/@prisma/client/runtime/index.js:40911:17)\n    at consumer (hackernews/node_modules/@prisma/client/runtime/index.js:40856:23)\n    at hackernews/node_modules/@prisma/client/runtime/index.js:40860:76\n    at runInChildSpan (hackernews/node_modules/@prisma/client/runtime/index.js:39945:12)\n    at hackernews/node_modules/@prisma/client/runtime/index.js:40860:20\n    at AsyncResource.runInAsyncScope (async_hooks.js:197:9)\n    at PrismaClient._request (hackernews/node_modules/@prisma/client/runtime/index.js:40859:86)\n    at hackernews/node_modules/@prisma/client/runtime/index.js:40190:25\n    at _callback (hackernews/node_modules/@prisma/client/runtime/index.js:39960:52)"
+          "message": "\nInvalid `.create()` invocation in\nhackernews/src/schema.ts:93:10\n\n  90   context: GraphQLContext\n  91 ) {\n  92   const newComment = await context.prisma.comment\n→ 93     .create({\n           data: {\n             body: \"This is my second comment!\",\n             linkId: NaN,\n         +   link: {\n         +     create: LinkCreateWithoutCommentsInput | LinkUncheckedCreateWithoutCommentsInput,\n         +     connectOrCreate: LinkCreateOrConnectWithoutCommentsInput,\n         +     connect: LinkWhereUniqueInput\n         +   }\n           }\n         })\n\nArgument `link` is missing.",
+          "stack": "PrismaClientValidationError: \nInvalid `.create()` invocation in\nhackernews/src/schema.ts:93:10\n\n  90   context: GraphQLContext\n  91 ) {\n  92   const newComment = await context.prisma.comment\n→ 93     .create({\n           data: {\n             body: \"This is my second comment!\",\n             linkId: NaN,\n         +   link: {\n         +     create: LinkCreateWithoutCommentsInput | LinkUncheckedCreateWithoutCommentsInput,\n         +     connectOrCreate: LinkCreateOrConnectWithoutCommentsInput,\n         +     connect: LinkWhereUniqueInput\n         +   }\n           }\n         })\n\nArgument `link` is missing.\n    at throwValidationException (hackernews/node_modules/@prisma/client/src/runtime/core/errorRendering/throwValidationException.ts:46:9)\n    at vn.handleRequestError (hackernews/node_modules/@prisma/client/src/runtime/RequestHandler.ts:212:7)\n    at vn.handleAndLogRequestError (hackernews/node_modules/@prisma/client/src/runtime/RequestHandler.ts:184:12)"
         }
       }
     }
@@ -303,9 +303,9 @@ Let's analyze the error message:
 ```
 Invalid `.create()` invocation in hackernews/src/schema.ts:93:10
 
-Unknown arg `linkId` in data.linkId for type CommentCreateInput.
+linkId: NaN,
 
-linkId: NaN
+Argument `link` is missing.
 ```
 
 These are the three parts within the error message that should make it click.

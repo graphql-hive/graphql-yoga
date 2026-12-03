@@ -114,7 +114,7 @@ You will see a new folder `src/schema` created with the following files:
         <FileTree.File name="schema.graphql" />
       </FileTree.Folder>
       <FileTree.File name="resolvers.generated.ts" />
-      <FileTree.File name="resolvers.generated.graphqls" />
+      <FileTree.File name="schema.generated.graphqls" />
       <FileTree.File name="typeDefs.generated.ts" />
       <FileTree.File name="types.generated.ts" />
     </FileTree.Folder>
@@ -172,7 +172,7 @@ export const feed: NonNullable<QueryResolvers['feed']> = async (_parent, args, c
 
   return context.prisma.link.findMany({
     where,
-    skip: args.skip,
+    skip: args.skip ?? undefined,
     take
   })
 }

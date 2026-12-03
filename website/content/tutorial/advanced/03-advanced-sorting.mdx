@@ -49,7 +49,7 @@ Update the implementation of the `feed` resolver, change the imports and pass th
 along to Prisma:
 
 ```ts
-import { Link, Prisma, User } from './generated/prisma/client'
+import { Link, Prisma, User, Vote } from './generated/prisma/client'
 
 const resolvers = {
   // ... other resolvers ...
@@ -58,7 +58,7 @@ const resolvers = {
     feed(
       parent: unknown,
       args: {
-        filter?: string
+        filterNeedle?: string
         skip?: number
         take?: number
         orderBy?: {
@@ -69,9 +69,12 @@ const resolvers = {
       },
       context: GraphQLContext
     ) {
-      const where = args.filter
+      const where = args.filterNeedle
         ? {
-            OR: [{ description: { contains: args.filter } }, { url: { contains: args.filter } }]
+            OR: [
+              { description: { contains: args.filterNeedle } },
+              { url: { contains: args.filterNeedle } }
+            ]
           }
         : {}
 
