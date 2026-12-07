@@ -19,8 +19,8 @@ for submitting database queries.
 It mainly consists of three tools:
 
 - **Prisma Client**: An auto-generated and type-safe query builder for Node.js & TypeScript.
-- **Prisma Migrate** (experimental): A declarative data modeling & migration system.
-- **Prisma Studio** (experimental): A GUI to view and edit data in your database.
+- **Prisma Migrate**: A declarative data modeling & migration system.
+- **Prisma Studio**: A GUI to view and edit data in your database.
 
 In this tutorial, you will be setting everything up from scratch and taking full advantage of these
 three tools. We want to get you building stuff right away, so explanations of Prisma concepts will
@@ -51,19 +51,67 @@ HackerNews Clone! 🏎💨
 
 ### Setting up our project with Prisma and SQLite
 
-First, let's install the Prisma CLI and Prisma Client by running the following command in your
-terminal:
+First, let's install the Prisma CLI, Prisma Client and the SQLite driver adapter by running the
+following command in your terminal:
 
 ```sh npm2yarn
-npm i -D --save-exact prisma@6.0.1 @prisma/client@6.0.1
+npm i -D --save-exact prisma@7.10.1 @prisma/client@7.10.1 @prisma/adapter-better-sqlite3@7.10.1
 ```
+
+The command above installs the following libraries:
+
+- `prisma` is the Prisma CLI that you will use to create migrations and generate Prisma Client.
+- `@prisma/client` is the runtime that the generated Prisma Client builds on.
+- `@prisma/adapter-better-sqlite3` is the
+  [driver adapter](https://www.prisma.io/docs/orm/v7/core-concepts/supported-databases/database-drivers)
+  Prisma Client uses to talk to SQLite. Prisma 7 needs a driver adapter for every database.
+
+<Callout>
+  The adapter depends on [`better-sqlite3`](https://github.com/WiseLibs/better-sqlite3), a native
+  Node.js module. On common platforms a prebuilt binary is downloaded during installation. If there
+  is none for your platform, npm compiles it, which requires Python and a C++ compiler. Prisma 7
+  also requires Node.js 22.12 or newer.
+</Callout>
 
 Next, use the Prisma CLI to initialize Prisma in the project.
 
 From your project root, run the following commands in your terminal:
 
 ```sh
-npx prisma init
+npx prisma init --datasource-provider sqlite --no-skills
+```
+
+The `--datasource-provider` flag prepares the project for SQLite, and `--no-skills` skips the
+instruction files for AI coding agents that the CLI can add to a project.
+
+The command created a `prisma` directory with a `schema.prisma` file, a `prisma7.config.ts` file, a
+`.env` file and a `.gitignore` file. Let's start with `prisma7.config.ts`, which tells the Prisma
+CLI where to find your schema, your migrations and your database.
+
+Open `prisma7.config.ts` and replace the existing contents with the following code:
+
+```ts title="prisma7.config.ts"
+import { defineConfig } from 'prisma/config'
+
+export default defineConfig({
+  schema: 'prisma/schema.prisma',
+  migrations: {
+    path: 'prisma/migrations'
+  },
+  datasource: {
+    url: 'file:./dev.db'
+  }
+})
+```
+
+The `url` points to a SQLite database file called `dev.db` in the root directory of your project.
+The generated config read that value from the `.env` file. Since the URL of a local SQLite file is
+not a secret, you are writing it directly into the config. The `.env` file is not used in this
+tutorial, so you can delete it. This also makes sure that you don't commit it by mistake, since the
+`.gitignore` file that `prisma init` created does not ignore it:
+
+```sh
+rm .env
 ```
 
 Remember the GraphQL schema that you've been working with until now? Well, Prisma has a schema, too!
@@ -71,7 +119,7 @@ Inside the `prisma` directory that was created in the last step, you'll see a fi
 `schema.prisma`. You can think of the `schema.prisma` file as a _database schema_. It has three
 components:
 
-1. **Data source**: Specifies your database connection
+1. **Data source**: Specifies the kind of database you are connecting to
 2. **Generator**: Indicates that you want to generate Prisma Client
 3. **Data model**: Defines your application _models_. Each model will be mapped to a table in the
    underlying database
@@ -88,12 +136,12 @@ Open `prisma/schema.prisma` and replace the existing contents with the following
 // 1
 datasource db {
   provider = "sqlite"
-  url      = "file:./dev.db"
 }
 
 // 2
 generator client {
-  provider = "prisma-client-js"
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"
 }
 
 // 3
@@ -107,8 +155,10 @@ model Link {
 
 Let's break down the three parts:
 
-1. **Data source**: Tells Prisma you'll be using SQLite for your database connection
-2. **Generator**: Indicates that you want to generate Prisma Client
+1. **Data source**: Tells Prisma you'll be using SQLite for your database connection. The location
+   of the database is the `url` you just set in `prisma7.config.ts`
+2. **Generator**: Indicates that you want to generate Prisma Client, and that the generated files
+   should be written to `src/generated/prisma`
 3. **Data model**: Here, we have written out our `Link` as a model
 
 The `Link` model defines the structure of the `Link` database table that Prisma is going to create
@@ -139,12 +189,13 @@ You will get a prompt asking you to provide a name for the migration. Let's name
 the name and hit **Enter**.
 
 Take a look at the `prisma` directory in your project's file system. You'll see that there is now a
-`/migrations` directory that Prisma Migrate created for you when running the above command.
+`/migrations` directory that Prisma Migrate created for you when running the above command. The
+database itself is the new `dev.db` file in the root directory of your project.
 
 For now, the important thing to understand is that we have told Prisma with our data model, "I want
 to create a `Link` table to store data about _links_, and here's what that data will look like.
-Prisma then generates the necessary migration and packages it into a dedicated directory with its
-own `README.md` file containing detailed information about the specific migration. This is then put
+Prisma then generates the necessary migration and packages it into a dedicated directory with a
+`migration.sql` file containing the SQL statements of the specific migration. This is then put
 inside that `prisma/migrations` directory, which becomes a historical reference of how your database
 evolves with each individual migration you make!
 
@@ -156,15 +207,24 @@ a deeper dive on this.
 
 ## Generated Prisma Client
 
-Behind the scenes, when you are using Prisma, it generates files to `/node_modules/@prisma/client`,
-so every time you use the `PrismaClient`, you get a tailor-made type that matches your models.
+Prisma Client is generated from your Prisma schema, so every time you use the `PrismaClient`, you
+get a tailor-made type that matches your models. The files are written to the `output` directory of
+the generator, which is `src/generated/prisma` in this project.
 
-You can also generate the _Prisma Client_ manually if it is not up-to-date, by running the following
+Running a migration does not generate Prisma Client. Generate it now by running the following
 command in your terminal:
 
 ```sh
 npx prisma generate
 ```
+
+You need to run this command again every time you change your Prisma schema, right after the
+migration.
+
+<Callout>
+  The generated files can always be re-created from your Prisma schema, which is why `prisma init`
+  added the `src/generated/prisma` directory to your `.gitignore` file.
+</Callout>
 
 ## Updating the Prisma models
 
@@ -175,10 +235,12 @@ Create a new file in the `src/` directory called `script.ts` and add the followi
 
 ```ts title="src/script.ts"
 // 1
-import { PrismaClient } from '@prisma/client'
+import { PrismaBetterSqlite3 } from '@prisma/adapter-better-sqlite3'
+import { PrismaClient } from './generated/prisma/client'
 
 // 2
-const prisma = new PrismaClient()
+const adapter = new PrismaBetterSqlite3({ url: 'file:./dev.db' })
+const prisma = new PrismaClient({ adapter })
 
 // 3
 async function main() {
@@ -196,8 +258,10 @@ main()
 
 Let's break down what's going on here with the numbered comments:
 
-1. Import the `PrismaClient` constructor from the `@prisma/client` node module
-2. Instantiate `PrismaClient`
+1. Import the `PrismaClient` constructor from the generated files, and the SQLite driver adapter
+   from the `@prisma/adapter-better-sqlite3` node module
+2. Create the adapter with the same database URL you used in `prisma7.config.ts` and pass it when
+   instantiating `PrismaClient`
 3. Define an `async` function called `main` to send queries to the database. You will write all your
    queries inside this function
 4. Call the `main` function
@@ -247,8 +311,8 @@ data is persisted outside the Node.js memory!
 To recap, this is the typical workflow you will follow when updating your data:
 
 1. Manually adjust your Prisma data model
-2. Run a database migration using the `prisma migrate` CLI command (and re-generate the Prisma
-   Client types)
+2. Run a database migration using the `prisma migrate dev` CLI command, and re-generate Prisma
+   Client using the `prisma generate` CLI command
 3. Use Prisma Client in your application code to access your database
 
 In the next chapters, you will evolve the API of your GraphQL server and use Prisma Client to access

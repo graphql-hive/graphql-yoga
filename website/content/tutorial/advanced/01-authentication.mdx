@@ -25,6 +25,7 @@ model Link {
   createdAt   DateTime @default(now())
   description String
   url         String
+  comments    Comment[]
   postedBy    User?    @relation(fields: [postedById], references: [id])
   postedById  Int?
 }
@@ -61,7 +62,7 @@ and you'll get the hang of it as you go! For a deeper dive on relations with Pri
 ### Updating Prisma Client
 
 This is a great time to refresh your memory on the workflow we described for your project at the end
-of chapter 4!
+of chapter 6 of the basic tutorial!
 
 After every change you make to the data model, you need to migrate your database and then
 re-generate Prisma Client.
@@ -70,11 +71,13 @@ In the root directory of the project, run the following command:
 
 ```sh
 npx prisma migrate dev --name "add-user-model"
+npx prisma generate
 ```
 
-This command has now generated your second migration inside of `prisma/migrations`, and you can
-start to see how this becomes a historical record of how your database evolves over time. This
-script also run the Prisma migration, so your new models and types are ready-to-use.
+The first command has now generated a new migration inside of `prisma/migrations`, and you can start
+to see how this becomes a historical record of how your database evolves over time. It also runs the
+Prisma migration, and the second command re-generates Prisma Client, so your new models and types
+are ready-to-use.
 
 That might feel like a lot of steps, but the workflow will become automatic by the end of this
 tutorial!
@@ -92,12 +95,12 @@ Open the application schema in `src/schema.ts` and update schema types as follow
 
 ```graphql
 type Query {
-  hello: String!
-  feed: [Link!]!
+  info: String!
+  feed(filterNeedle: String, skip: Int, take: Int): [Link!]!
 }
 
 type Mutation {
-  post(url: String!, description: String!): Link!
+  postLink(url: String!, description: String!): Link!
   signup(email: String!, password: String!, name: String!): AuthPayload
   login(email: String!, password: String!): AuthPayload
 }
@@ -152,21 +155,28 @@ You'll also use `bcryptjs` for simple encryption for the user's password.
 Start by installing `jsonwebtoken` library from NPM:
 
 ```sh npm2yarn
-npm i --save-exact jsonwebtoken bcryptjs
+npm i --save-exact jsonwebtoken@9.0.3 bcryptjs@3.0.3
 ```
 
-And to get better integration with TypeScript, you need to install the typing libraries:
+And to get better integration with TypeScript, you need to install the typing library of
+`jsonwebtoken` (`bcryptjs` comes with its own):
 
 ```sh npm2yarn
-npm i -D --save-exact @types/jsonwebtoken @types/bcryptjs
+npm i -D --save-exact @types/jsonwebtoken@9.0.10
 ```
 
-Create a new file called `src/auth.ts`, and for now just app a simple variable to hold our signing
+Create a new file called `src/auth.ts`, and for now just add a simple variable to hold our signing
 secret (you'll later use that as the base for our encryption):
 
 ```ts title="src/auth.ts"
 export const APP_SECRET = 'this is my secret'
 ```
+
+<Callout type="warning">
+  Anyone who knows this secret can create valid tokens for any user. In a real application, keep it
+  out of your code, for example by reading it from an environment variable
+  (`process.env.APP_SECRET`) that you set with `node --env-file=.env`.
+</Callout>
 
 #### Implementing signup resolvers
 
@@ -209,7 +219,7 @@ Let's use the good ol' numbered comments again to understand what's going on her
 `signup`.
 
 1. In the `signup` mutation, the first thing to do is encrypt the `User`'s password using the
-   `bcryptjs` library which you'll install soon.
+   `bcryptjs` library you installed above.
 1. The next step is to use your `PrismaClient` instance (via `prisma` as we covered in the steps
    about `context`) to store the new `User` record in the database.
 1. You're then generating a JSON Web Token which is signed with an `APP_SECRET`. You still need to
@@ -233,7 +243,7 @@ mutation {
 }
 ```
 
-![signup mutation](https://i.imgur.com/MjSZyM4.png)
+![signup mutation](/assets/tutorial/advanced/01-authentication/signup-mutation.png)
 
 #### Implementing login resolvers
 
@@ -244,6 +254,7 @@ Add the following right under the `signup` mutation:
 ```ts
 // ... other imports ...
 import { compare, hash } from 'bcryptjs'
+import { GraphQLError } from 'graphql'
 
 const resolvers = {
   // ... other resolver maps ...
@@ -259,13 +270,13 @@ const resolvers = {
         where: { email: args.email }
       })
       if (!user) {
-        throw new Error('No such user found')
+        throw new GraphQLError('No such user found')
       }
 
       // 2
       const valid = await compare(args.password, user.password)
       if (!valid) {
-        throw new Error('Invalid password')
+        throw new GraphQLError('Invalid password')
       }
 
       const token = sign({ userId: user.id }, APP_SECRET)
@@ -277,7 +288,7 @@ const resolvers = {
 }
 ```
 
-And if you'll open Playground, you should be able to login with the user you previously created:
+And if you open GraphiQL, you should be able to login with the user you previously created:
 
 ```graphql
 mutation {
@@ -292,7 +303,7 @@ mutation {
 }
 ```
 
-![login mutation](https://i.imgur.com/mEy6vqY.png)
+![login mutation](/assets/tutorial/advanced/01-authentication/login-mutation.png)
 
 <Callout type="warning">
 You should be able to get the information of the user.
@@ -310,6 +321,11 @@ Now on the `login` mutation!
 1. The next step is to compare the provided password with the one that is stored in the database. If
    the two don't match, you're returning an error as well.
 1. In the end, you're returning `token` and `user` again.
+
+<Callout>
+  Like in the [error handling chapter](/tutorial/basic/09-error-handling), the errors the client
+  should see are thrown as a `GraphQLError`. Any other error would be masked as `Unexpected error.`
+</Callout>
 
 ### Detecting the current user
 
@@ -341,7 +357,7 @@ authenticated user. Use the following code in `src/auth.ts` and add a function f
 
 ```ts title="src/auth.ts"
 import { JwtPayload, verify } from 'jsonwebtoken'
-import { PrismaClient, User } from '@prisma/client'
+import { PrismaClient, User } from './generated/prisma/client'
 
 export const APP_SECRET = 'this is my secret'
 
@@ -349,38 +365,43 @@ export async function authenticateUser(
   prisma: PrismaClient,
   request: Request
 ): Promise<User | null> {
+  // 1
   const header = request.headers.get('authorization')
-  if (header !== null) {
-    // 1
-    const token = header.split(' ')[1]
+  if (header === null) {
+    return null
+  }
+  const token = header.split(' ')[1]
+  try {
     // 2
     const tokenPayload = verify(token, APP_SECRET) as JwtPayload
     // 3
-    const userId = tokenPayload.userId
+    return await prisma.user.findUnique({ where: { id: tokenPayload.userId } })
+  } catch {
     // 4
-    return await prisma.user.findUnique({ where: { id: userId } })
+    return null
   }
-
-  return null
 }
 ```
 
 So what happened here?
 
-1. Take the `Authorization` for the incoming HTTP request headers.
+1. Take the token from the `Authorization` header of the incoming HTTP request.
 2. Use `verify` of `jsonwebtoken` to check that the token is valid, and extract the `userId` from
    the token payload.
 3. Use Prisma API to fetch the user from the database.
-4. Return the current user, or `null` in case of missing/invalid token.
+4. Return `null` in case of an invalid token, so that the request is handled like the request of a
+   user who is not logged in.
 
 Now, modify your `createContext` function in `src/context.ts` function to call this function:
 
 ```ts title="src/context.ts"
 import { YogaInitialContext } from 'graphql-yoga'
-import { PrismaClient, User } from '@prisma/client'
+import { PrismaBetterSqlite3 } from '@prisma/adapter-better-sqlite3'
 import { authenticateUser } from './auth'
+import { PrismaClient, User } from './generated/prisma/client'
 
-const prisma = new PrismaClient()
+const adapter = new PrismaBetterSqlite3({ url: 'file:./dev.db' })
+const prisma = new PrismaClient({ adapter })
 
 export type GraphQLContext = {
   prisma: PrismaClient
@@ -406,8 +427,8 @@ Start by adding the `me` field to the GraphQL schema under `Query`:
 
 ```graphql
 type Query {
-  hello: String!
-  feed: [Link!]!
+  info: String!
+  feed(filterNeedle: String, skip: Int, take: Int): [Link!]!
   me: User!
 }
 ```
@@ -421,7 +442,7 @@ const resolvers = {
     // ... other Query Object Type field resolver functions ...
     me(parent: unknown, args: {}, context: GraphQLContext) {
       if (context.currentUser === null) {
-        throw new Error('Unauthenticated!')
+        throw new GraphQLError('Unauthenticated!')
       }
 
       return context.currentUser
@@ -453,7 +474,7 @@ structure:
 And if you'll run it, you'll see that the GraphQL server now being able to authenticate you based on
 the token!
 
-![me query](https://i.imgur.com/FPsbGsr.png)
+![me query](/assets/tutorial/advanced/01-authentication/me-query.png)
 
 ### Connecting other resolvers
 
@@ -461,7 +482,7 @@ If you remember, you added more new fields to the GraphQL schema (such as `Link.
 implement the missing resolvers!
 
 To make sure our server knows how to identify the creator of each `Link`, let's modify the resolver
-of `Mutation.post` to ensure that only authenticated users can use it, and also add the current
+of `Mutation.postLink` to ensure that only authenticated users can use it, and also add the current
 authenticated user id to the object created on our database.
 
 #### Protecting resolvers
@@ -469,18 +490,18 @@ authenticated user id to the object created on our database.
 Let's go and finish up the implementation, and connect everything together with the rest of the
 resolvers.
 
-Modify `src/schema.ts` and change the resolver of `post` field to the following:
+Modify `src/schema.ts` and change the resolver of `postLink` field to the following:
 
 ```ts title="src/schema.ts"
 const resolvers = {
   Mutation: {
-    async post(
+    async postLink(
       parent: unknown,
       args: { url: string; description: string },
       context: GraphQLContext
     ) {
       if (context.currentUser === null) {
-        throw new Error('Unauthenticated!')
+        throw new GraphQLError('Unauthenticated!')
       }
 
       const newLink = await context.prisma.link.create({
@@ -501,13 +522,13 @@ You can now try it from GraphiQL:
 
 ```graphql
 mutation {
-  post(url: "www.graphqlconf.org", description: "An awesome GraphQL conference") {
+  postLink(url: "www.graphqlconf.org", description: "An awesome GraphQL conference") {
     id
   }
 }
 ```
 
-![carrying the authentication token](https://i.imgur.com/euuurSz.png)
+![carrying the authentication token](/assets/tutorial/advanced/01-authentication/post-link-mutation.png)
 
 #### Resolving relations
 
@@ -544,7 +565,7 @@ In `src/schema.ts`, add a field resolvers for `User.links` to your `resolvers` v
 
 ```ts title="src/schema.ts"
 // ... other imports ...
-import { Link, User } from '@prisma/client'
+import { Link, User } from './generated/prisma/client'
 
 const resolvers = {
   // ... other resolver maps ...
@@ -575,4 +596,4 @@ query {
 }
 ```
 
-![linked types example](https://i.imgur.com/gjm7nxj.png)
+![linked types example](/assets/tutorial/advanced/01-authentication/feed-posted-by-query.png)

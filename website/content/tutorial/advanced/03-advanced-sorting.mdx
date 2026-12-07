@@ -49,16 +49,16 @@ Update the implementation of the `feed` resolver, change the imports and pass th
 along to Prisma:
 
 ```ts
-import { Link, Prisma, User } from '@prisma/client'
+import { Link, Prisma, User, Vote } from './generated/prisma/client'
 
 const resolvers = {
   // ... other resolvers ...
   Query: {
     // ... other resolvers ...
-    feed(
+    async feed(
       parent: unknown,
       args: {
-        filter?: string
+        filterNeedle?: string
         skip?: number
         take?: number
         orderBy?: {
@@ -69,16 +69,25 @@ const resolvers = {
       },
       context: GraphQLContext
     ) {
-      const where = args.filter
+      const where = args.filterNeedle
         ? {
-            OR: [{ description: { contains: args.filter } }, { url: { contains: args.filter } }]
+            OR: [
+              { description: { contains: args.filterNeedle } },
+              { url: { contains: args.filterNeedle } }
+            ]
           }
         : {}
+
+      const take = applyTakeConstraints({
+        min: 1,
+        max: 50,
+        value: args.take ?? 30
+      })
 
       return context.prisma.link.findMany({
         where,
         skip: args.skip,
-        take: args.take,
+        take,
         orderBy: args.orderBy
       })
     }
