@@ -109,8 +109,8 @@ export abstract class AbstractYogaDriver<
     const platformName = this.httpAdapterHost.httpAdapter.getType() as Platform;
     options = {
       ...options,
-      // disable error masking by default
-      maskedErrors: options.maskedErrors == null ? false : options.maskedErrors,
+      // preserve graphql-yoga's own safe default (masking enabled) unless the developer opts out
+      maskedErrors: options.maskedErrors,
       // disable graphiql in production
       graphiql:
         options.graphiql == null ? process.env['NODE_ENV'] !== 'production' : options.graphiql,
