@@ -1,5 +1,14 @@
 # @graphql-yoga/plugin-apollo-usage-report
 
+## 1.2.0
+
+### Patch Changes
+
+- Updated dependencies
+  [[`69c5b3e`](https://github.com/graphql-hive/graphql-yoga/commit/69c5b3ea0cc21d15ffb73ee1b5870a48e2c595b8)]:
+  - graphql-yoga@6.2.0
+  - @graphql-yoga/plugin-apollo-inline-trace@4.2.0
+
 ## 1.1.1
 
 ### Patch Changes
