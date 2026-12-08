@@ -13642,12 +13642,16 @@ packages:
     resolution: {integrity: sha512-yDYSgNMraqvnxiEXO4hi88+YZxaHC6QKzb5N84iRCTDeRO7ZALpir/lVmf/uXUhnwUr2O4HU8s/n6x+yNjQkHw==}
     engines: {node: '>= 14.17'}
 
-  form-data@2.5.6:
-    resolution: {integrity: sha512-Ogz/E85h9tlfJzpI6TuFpGcHZFhLrb9Gw8wq9v40CxSCPnv7ahKr6Xgtkn0KYCDQJ8DNn5VoMO8EXr9V5PadyA==}
+  form-data@2.5.7:
+    resolution: {integrity: sha512-UkGKfw81gQ8eixxw0+GtiWTEqJ3ZTHCxq/RrmzJP4YdYw40snDfFzP5jGd1SC9gjT3e2YuNBl2gUNZ0rma4fmw==}
     engines: {node: '>= 0.12'}
 
   form-data@4.0.6:
     resolution: {integrity: sha512-vKatAh4SlVfgbv+YtmhiRjhEMJsYpsG1Y2rMQtR+SVSbytsSD1YGzDIcrAJmdFec88u/+VoGmxnl+80gL1tRCQ==}
+    engines: {node: '>= 6'}
+
+  form-data@4.0.7:
+    resolution: {integrity: sha512-ih1mhUKO67ZUiadFzRnVmvt++G5h/Cvz2+NBUrxB9ll8z89J3sTnvxRWFXPNttCUE0+XYUnWm8zrBx2xJ89J5g==}
     engines: {node: '>= 6'}
 
   formdata-node@4.4.1:
@@ -27269,7 +27273,7 @@ snapshots:
       '@types/caseless': 0.12.5
       '@types/node': 24.10.13
       '@types/tough-cookie': 4.0.5
-      form-data: 2.5.6
+      form-data: 2.5.7
     optional: true
 
   '@types/responselike@1.0.3':
@@ -31789,7 +31793,7 @@ snapshots:
 
   form-data-encoder@2.1.4: {}
 
-  form-data@2.5.6:
+  form-data@2.5.7:
     dependencies:
       asynckit: 0.4.0
       combined-stream: 1.0.8
@@ -31799,6 +31803,14 @@ snapshots:
       safe-buffer: 5.2.1
 
   form-data@4.0.6:
+    dependencies:
+      asynckit: 0.4.0
+      combined-stream: 1.0.8
+      es-set-tostringtag: 2.1.0
+      hasown: 2.0.4
+      mime-types: 2.1.35
+
+  form-data@4.0.7:
     dependencies:
       asynckit: 0.4.0
       combined-stream: 1.0.8
@@ -38144,7 +38156,7 @@ snapshots:
       '@types/qs': 6.15.1
       caseless: 0.12.0
       concat-stream: 1.6.2
-      form-data: 2.5.6
+      form-data: 2.5.7
       http-basic: 8.1.3
       http-response-object: 3.0.2
       promise: 8.3.0
@@ -38947,7 +38959,7 @@ snapshots:
 
   urllib@4.9.2:
     dependencies:
-      form-data: 4.0.6
+      form-data: 4.0.7
       formstream: 1.5.3
       mime-types: 2.1.35
       qs: 6.17.1
