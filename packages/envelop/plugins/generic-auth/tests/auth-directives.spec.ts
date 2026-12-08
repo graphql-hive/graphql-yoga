@@ -1297,7 +1297,8 @@ describe('Auth Directives', () => {
       directive @policy(policies: [[String!]!]!) on OBJECT | FIELD_DEFINITION | SCALAR | ENUM
     `;
     type User = { scope?: string[]; policies?: string[] };
-    // `denied` lacks the type's requirement but has the field scope used by `combined`,
+    // `denied` lacks the type's requirement but has the field scope used by `combined` (except
+    // for `@authenticated`, where no user can satisfy the field without being logged in),
     // `allowed` lists every user that satisfies the type's requirement
     const cases: Array<{
       directive: string;
@@ -1529,6 +1530,38 @@ describe('Auth Directives', () => {
       });
       expect(denied).not.toHaveProperty('data.secret', 'TOP SECRET DATA');
       const allowed = await testkit.execute(parse('{ secret }'), {}, { user: { role: 'admin' } });
+      expect(allowed).toEqual({ data: { secret: 'TOP SECRET DATA' } });
+    });
+
+    it('applies return type directives to fields with a permissive directive', async () => {
+      const schema = makeExecutableSchema({
+        typeDefs: /* GraphQL */ `
+          directive @skipAuth on FIELD_DEFINITION
+          directive @requiresScopes(scopes: [[String!]!]!) on FIELD_DEFINITION | SCALAR
+
+          scalar Secret @requiresScopes(scopes: [["a"]])
+
+          type Query {
+            secret: Secret @skipAuth
+          }
+        `,
+        resolvers: { Query: { secret: () => 'TOP SECRET DATA' } },
+      });
+      const testkit = createTestkit(
+        [
+          useGenericAuth({
+            mode: 'protect-all',
+            resolveUserFn: context => (context as { user?: User }).user,
+          }),
+        ],
+        schema,
+      );
+      const denied = await testkit.execute(parse('{ secret }'), {}, { user: { scope: ['b'] } });
+      expect(JSON.parse(JSON.stringify(denied))).toMatchObject({
+        errors: [{ extensions: { code: 'UNAUTHORIZED_FIELD_OR_TYPE' } }],
+      });
+      expect(denied).not.toHaveProperty('data.secret', 'TOP SECRET DATA');
+      const allowed = await testkit.execute(parse('{ secret }'), {}, { user: { scope: ['a'] } });
       expect(allowed).toEqual({ data: { secret: 'TOP SECRET DATA' } });
     });
 
