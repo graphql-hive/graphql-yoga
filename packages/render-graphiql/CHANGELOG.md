@@ -1,5 +1,13 @@
 # @graphql-yoga/render-graphiql
 
+## 6.2.0
+
+### Patch Changes
+
+- Updated dependencies
+  [[`69c5b3e`](https://github.com/graphql-hive/graphql-yoga/commit/69c5b3ea0cc21d15ffb73ee1b5870a48e2c595b8)]:
+  - graphql-yoga@6.2.0
+
 ## 6.1.1
 
 ### Patch Changes
