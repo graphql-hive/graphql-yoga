@@ -1,6 +1,8 @@
+import type { ExecutionArgs } from 'graphql';
 // eslint-disable-next-line no-restricted-imports
-import { execute, subscribe } from 'graphql';
+import { execute, parse, subscribe } from 'graphql';
 import { LRUCache } from 'lru-cache';
+import { documentStringMap } from '@envelop/core';
 import { useParserCache } from '@envelop/parser-cache';
 import {
   assertSingleExecutionValue,
@@ -212,6 +214,210 @@ describe('useGraphQlJit', () => {
     await testInstance.execute(`query { test }`);
     expect(cache.get).toHaveBeenCalledTimes(1);
     expect(cache.set).toHaveBeenCalledTimes(1);
+  });
+
+  it('executes the requested operation when the parsed document is cached', async () => {
+    const testInstance = createTestkit([useParserCache(), useGraphQlJit()], schema);
+    const document = `query First { first: test } query Second { second: test }`;
+
+    const first = await testInstance.execute(document, {}, {}, 'First');
+    assertSingleExecutionValue(first);
+    expect(first.data).toEqual({ first: 'boop' });
+
+    const second = await testInstance.execute(document, {}, {}, 'Second');
+    assertSingleExecutionValue(second);
+    expect(second.data).toEqual({ second: 'boop' });
+  });
+
+  it('executes the requested operation when the custom cache has the document', async () => {
+    const cache: JITCache = new LRUCache({
+      max: 100,
+    });
+    const testInstance = createTestkit([useGraphQlJit({}, { cache })], schema);
+    const document = `query First { first: test } query Second { second: test }`;
+
+    const first = await testInstance.execute(document, {}, {}, 'First');
+    assertSingleExecutionValue(first);
+    expect(first.data).toEqual({ first: 'boop' });
+
+    const second = await testInstance.execute(document, {}, {}, 'Second');
+    assertSingleExecutionValue(second);
+    expect(second.data).toEqual({ second: 'boop' });
+  });
+
+  describe('custom cache key', () => {
+    function createDirectExecutor(cache: JITCache) {
+      const plugin = useGraphQlJit({}, { cache, log: { error() {} } as any });
+      let executeFn: (args: ExecutionArgs) => any;
+      plugin.onExecute!({
+        args: {} as ExecutionArgs,
+        setExecuteFn(fn: any) {
+          executeFn = fn;
+        },
+      } as any);
+      return async (source: string, operationName?: string, documentSource = source) => {
+        const document = parse(source);
+        documentStringMap.set(document, documentSource);
+        return executeFn({ schema, document, operationName });
+      };
+    }
+
+    it('keeps the bare document string for unnamed operations', async () => {
+      const cache = new Map<string, any>();
+      const run = createDirectExecutor(cache);
+      await run(`query { test }`);
+      expect([...cache.keys()]).toEqual([`query { test }`]);
+    });
+
+    it('does not mix a named request with an anonymous document that spells the same string', async () => {
+      const cache = new Map<string, any>();
+      const run = createDirectExecutor(cache);
+
+      const named = await run(`{ test }`, 'query');
+      expect(named.errors).toBeDefined();
+
+      const anonymous = await run(`query\n{ test }`);
+      expect(anonymous.errors).toBeUndefined();
+      expect(anonymous.data).toEqual({ test: 'boop' });
+    });
+
+    it('does not mix an anonymous request with a named document that spells the same string', async () => {
+      const cache = new Map<string, any>();
+      const run = createDirectExecutor(cache);
+
+      const anonymous = await run(`query\n{ test }`);
+      expect(anonymous.data).toEqual({ test: 'boop' });
+
+      const named = await run(`{ test }`, 'query');
+      expect(named.errors).toBeDefined();
+      expect(named.data).toBeUndefined();
+    });
+
+    it('does not let a newline shift between operation name and document', async () => {
+      const cache = new Map<string, any>();
+      const run = createDirectExecutor(cache);
+
+      const first = await run(`query A { first: test }`, 'A', 'B\nC');
+      expect(first.data).toEqual({ first: 'boop' });
+
+      const second = await run(`{ second: test }`, 'A\nB', 'C');
+      expect(second.data).toBeUndefined();
+      expect(second.errors).toBeDefined();
+    });
+
+    it('serves a single operation document requested with and without a name', async () => {
+      const cache = new Map<string, any>();
+      const run = createDirectExecutor(cache);
+      const document = `query Only { only: test }`;
+
+      const unnamed = await run(document);
+      const named = await run(document, 'Only');
+      expect(unnamed.data).toEqual({ only: 'boop' });
+      expect(named.data).toEqual({ only: 'boop' });
+    });
+  });
+
+  describe('unknown operation names', () => {
+    function createSpiedExecutor(onError?: (r: any) => void) {
+      const store = new Map<string, any>();
+      const cache = {
+        get: jest.fn((key: string) => store.get(key)),
+        set: jest.fn((key: string, value: any) => {
+          store.set(key, value);
+        }),
+      };
+      const plugin = useGraphQlJit({}, { cache, onError, log: { error() {} } as any });
+      let executeFn: (args: ExecutionArgs) => any;
+      plugin.onExecute!({
+        args: {} as ExecutionArgs,
+        setExecuteFn(fn: any) {
+          executeFn = fn;
+        },
+      } as any);
+      const document = parse(`query A { a: test } query B { b: test }`);
+      documentStringMap.set(document, `query A { a: test } query B { b: test }`);
+      return {
+        cache,
+        store,
+        run: async (operationName?: string) => executeFn({ schema, document, operationName }),
+      };
+    }
+
+    it('does not retain entries for operation names missing from the document', async () => {
+      const { cache, store, run } = createSpiedExecutor();
+      await run('A');
+      expect(cache.set).toHaveBeenCalledTimes(1);
+
+      for (let i = 0; i < 50; i++) {
+        await run(`garbage${i}`);
+      }
+      await run();
+      await run('');
+
+      expect(cache.set).toHaveBeenCalledTimes(1);
+      expect(cache.get).toHaveBeenCalledTimes(1);
+      expect([...store.keys()]).toEqual([
+        JSON.stringify(['A', `query A { a: test } query B { b: test }`]),
+      ]);
+    });
+
+    it('does not retain entries for a garbage name on an anonymous single operation document', async () => {
+      const store = new Map<string, any>();
+      const cache = {
+        get: (k: string) => store.get(k),
+        set: jest.fn((k: string, v: any) => store.set(k, v)),
+      };
+      const plugin = useGraphQlJit({}, { cache: cache as JITCache, log: { error() {} } as any });
+      let executeFn: (args: ExecutionArgs) => any;
+      plugin.onExecute!({
+        args: {} as ExecutionArgs,
+        setExecuteFn(fn: any) {
+          executeFn = fn;
+        },
+      } as any);
+      const document = parse(`{ test }`);
+      documentStringMap.set(document, `{ test }`);
+
+      for (let i = 0; i < 10; i++) {
+        const result = await executeFn({ schema, document, operationName: `junk${i}` });
+        expect(result.errors).toBeDefined();
+      }
+      expect(cache.set).not.toHaveBeenCalled();
+
+      const ok = await executeFn({ schema, document });
+      expect(ok.data).toEqual({ test: 'boop' });
+      expect(cache.set).toHaveBeenCalledTimes(1);
+      expect([...store.keys()]).toEqual([`{ test }`]);
+    });
+
+    it('still caches and reuses valid operation names', async () => {
+      const { cache, run } = createSpiedExecutor();
+
+      const first = await run('A');
+      const second = await run('A');
+      const other = await run('B');
+
+      expect(first.data).toEqual({ a: 'boop' });
+      expect(second.data).toEqual({ a: 'boop' });
+      expect(other.data).toEqual({ b: 'boop' });
+      expect(cache.set).toHaveBeenCalledTimes(2);
+    });
+
+    it('returns an error result and reports it through onError', async () => {
+      const onError = jest.fn();
+      const { run } = createSpiedExecutor(onError);
+
+      const result = await run('missing');
+      expect(result.data).toBeUndefined();
+      expect(result.errors).toHaveLength(1);
+      expect(onError).toHaveBeenCalledTimes(1);
+
+      await run('missing');
+      expect(onError).toHaveBeenCalledTimes(2);
+
+      await run('A');
+      expect(onError).toHaveBeenCalledTimes(2);
+    });
   });
 
   it('provides a custom serializer', async () => {
