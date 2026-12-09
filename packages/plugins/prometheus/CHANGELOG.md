@@ -1,5 +1,15 @@
 # @graphql-yoga/plugin-prometheus
 
+## 7.2.0
+
+### Patch Changes
+
+- Updated dependencies
+  [[`69c5b3e`](https://github.com/graphql-hive/graphql-yoga/commit/69c5b3ea0cc21d15ffb73ee1b5870a48e2c595b8),
+  [`3f0338c`](https://github.com/graphql-hive/graphql-yoga/commit/3f0338cc67259925c0220485a4acc20ac1d09c8f)]:
+  - graphql-yoga@6.2.0
+  - @envelop/prometheus@15.0.2
+
 ## 7.1.1
 
 ### Patch Changes

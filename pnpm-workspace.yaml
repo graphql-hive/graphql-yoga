@@ -41,6 +41,7 @@ allowBuilds:
   '@sveltejs/kit': true
   '@swc/core': true
   aws-sdk: true
+  better-sqlite3: true
   bun: true
   egg-bin: true
   esbuild: true
@@ -57,7 +58,6 @@ allowBuilds:
 patchedDependencies:
   '@changesets/assemble-release-plan@6.0.10': patches/@changesets__assemble-release-plan@6.0.10.patch
   jest-leak-detector: patches/jest-leak-detector.patch
-  package-up: patches/package-up.patch
   jest-environment-node: patches/jest-environment-node.patch
   '@miniflare/core': patches/@miniflare__core.patch
   minimatch: patches/minimatch.patch

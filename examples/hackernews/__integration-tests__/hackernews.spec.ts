@@ -1,43 +1,56 @@
+import { execFileSync } from 'node:child_process';
+import { rmSync } from 'node:fs';
 import path from 'node:path';
 import { createYoga, YogaServerInstance } from 'graphql-yoga';
-import { PrismaClient } from '@prisma/client';
-import { DbDrop, MigrateDev } from '@prisma/migrate';
 import type { GraphQLContext } from '../src/context';
 import { schema } from '../src/schema';
 
+const exampleDir = path.resolve(__dirname, '..');
+
+function dropDatabase() {
+  for (const suffix of ['', '-journal', '-wal', '-shm']) {
+    rmSync(path.join(exampleDir, `dev.db${suffix}`), { force: true });
+  }
+}
+
 describe('hackernews example integration', () => {
+  const originalCwd = process.cwd();
   let yoga: YogaServerInstance<GraphQLContext, GraphQLContext>;
+  let disconnect: () => Promise<void>;
   beforeAll(async () => {
+    // the database URL `file:./dev.db` is relative to the working directory, both for the Prisma
+    // CLI (see `prisma.config.ts`) and for the driver adapter in `src/context.ts`
+    process.chdir(exampleDir);
+
+    // migrate a fresh database through the Prisma CLI
+    dropDatabase();
+    execFileSync(
+      process.execPath,
+      [require.resolve('prisma/build/index.js'), 'migrate', 'deploy'],
+      {
+        cwd: exampleDir,
+        stdio: 'pipe',
+      },
+    );
+
     const { createContext } = await import('../src/context');
     yoga = createYoga({ schema, context: createContext });
 
-    // migrate
-    await MigrateDev.new().parse(
-      [`--schema=${path.resolve(__dirname, '..', 'prisma', 'schema.prisma')}`],
-      {},
-    );
-
     // seed
-    const client = new PrismaClient();
-    await client.link.create({
+    const { prisma } = await createContext();
+    disconnect = () => prisma.$disconnect();
+    await prisma.link.create({
       data: {
         url: 'https://www.prisma.io',
         description: 'Prisma replaces traditional ORMs',
       },
     });
-    await client.$disconnect();
   });
 
   afterAll(async () => {
-    // drop
-    await DbDrop.new().parse(
-      [
-        `--schema=${path.resolve(__dirname, '..', 'prisma', 'schema.prisma')}`,
-        '--preview-feature', // DbDrop is an experimental feature
-        '--force',
-      ],
-      {},
-    );
+    await disconnect?.();
+    dropDatabase();
+    process.chdir(originalCwd);
   });
 
   it('should get posts from feed', async () => {

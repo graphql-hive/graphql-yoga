@@ -1,5 +1,16 @@
 # @graphql-yoga/plugin-response-cache
 
+## 4.2.0
+
+### Patch Changes
+
+- Updated dependencies
+  [[`d450b6e`](https://github.com/graphql-hive/graphql-yoga/commit/d450b6ea2acb7594dc4135c359a8989bd85ba2ba),
+  [`69c5b3e`](https://github.com/graphql-hive/graphql-yoga/commit/69c5b3ea0cc21d15ffb73ee1b5870a48e2c595b8)]:
+  - @envelop/core@6.0.2
+  - graphql-yoga@6.2.0
+  - @envelop/response-cache@10.0.2
+
 ## 4.1.1
 
 ### Patch Changes
