@@ -8,6 +8,7 @@ import type { DocumentNode } from 'graphql';
 import { Kind, parse } from 'graphql';
 import { explorerPlugin } from '@graphiql/plugin-explorer';
 import type { Fetcher, FetcherOpts, FetcherParams } from '@graphiql/toolkit';
+import { isAsyncIterable } from '@graphiql/toolkit';
 import type { LoadFromUrlOptions } from '@graphql-tools/url-loader';
 import { SubscriptionProtocol, UrlLoader } from '@graphql-tools/url-loader';
 import 'json-bigint-patch';
@@ -127,16 +128,46 @@ export function YogaGraphiQL(props: YogaGraphiQLProps): React.ReactElement {
         parse(graphQLParams.query),
         graphQLParams.operationName ?? undefined,
       );
-      return executor({
-        document:
-          // eslint-disable-next-line @typescript-eslint/no-explicit-any
-          document as any,
-        operationName: graphQLParams.operationName ?? undefined,
-        variables: graphQLParams.variables,
-        extensions: {
-          headers: opts?.headers,
+      // GraphiQL's stop button can only unsubscribe from observables and async iterables,
+      // so return an observable that aborts the request when unsubscribed
+      return {
+        subscribe(sink: {
+          next: (value: unknown) => void;
+          error: (error: unknown) => void;
+          complete: () => void;
+        }) {
+          const abortCtrl = new AbortController();
+          (async () => {
+            const result = await executor({
+              document:
+                // eslint-disable-next-line @typescript-eslint/no-explicit-any
+                document as any,
+              operationName: graphQLParams.operationName ?? undefined,
+              variables: graphQLParams.variables,
+              extensions: {
+                headers: opts?.headers,
+              },
+              signal: abortCtrl.signal,
+            });
+            for await (const value of isAsyncIterable(result) ? result : [result]) {
+              if (abortCtrl.signal.aborted) {
+                return;
+              }
+              sink.next(value);
+            }
+            if (!abortCtrl.signal.aborted) {
+              sink.complete();
+            }
+          })().catch(error => {
+            if (!abortCtrl.signal.aborted) {
+              sink.error(error);
+            }
+          });
+          return {
+            unsubscribe: () => abortCtrl.abort(),
+          };
         },
-      });
+      };
     };
   }, [urlLoader, endpoint, props.fetcher]) as Fetcher;
 
