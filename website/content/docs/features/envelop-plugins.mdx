@@ -431,7 +431,7 @@ const { instrumentation: instrumentation2, ...plugin2 } = usePlugin2()
 const instrumentation = composeInstrumentation([instrumentation2, instrumentation1])
 
 const getEnveloped = envelop({
-  plugin: [{ insturments }, plugin1, plugin2]
+  plugins: [{ instrumentation }, plugin1, plugin2]
 })
 ```
 

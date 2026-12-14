@@ -24,7 +24,8 @@ npm i fastify graphql-yoga graphql
 ```ts
 import fastify, { FastifyReply, FastifyRequest } from 'fastify'
 import { createYoga } from 'graphql-yoga'
-import { Logger, PinoLogWriter } from '@graphql-hive/logger'
+import { Logger } from '@graphql-hive/logger'
+import { PinoLogWriter } from '@graphql-hive/logger/writers/pino'
 
 // This is the fastify instance you have created
 const app = fastify({ logger: true })
