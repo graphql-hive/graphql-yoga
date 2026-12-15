@@ -1,8 +1,11 @@
 import { GraphQLError } from 'graphql';
-import { getSchemaCoordinate } from '@graphql-tools/utils';
+import { getSchemaCoordinate, memoize1 } from '@graphql-tools/utils';
 import { isGraphQLError, withSchemaCoordinate } from '../../error.js';
 import type { FetchAPI, MaybeArray } from '../../types.js';
 import type { ExecutionResultWithSerializer } from '../types.js';
+
+// Each decode consumes a complete JSON value, so no streaming state carries over.
+const getDecoder = memoize1((Decoder: FetchAPI['TextDecoder']) => new Decoder());
 
 // Serializers may return the UTF-8 encoded JSON text; decode where a string is needed.
 export function serializedResultToString(
@@ -11,7 +14,7 @@ export function serializedResultToString(
 ): string {
   return typeof serialized === 'string'
     ? serialized
-    : new fetchAPI.TextDecoder().decode(serialized);
+    : getDecoder(fetchAPI.TextDecoder).decode(serialized);
 }
 
 function stringifyOne(result: ExecutionResultWithSerializer): string | Uint8Array {

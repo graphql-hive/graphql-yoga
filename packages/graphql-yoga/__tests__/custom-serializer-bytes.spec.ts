@@ -90,21 +90,32 @@ describe('bytes serializer', () => {
   });
 
   it.each(['batch', 'event-stream'])(
-    '%s: uses the configured fetchAPI decoder for serializer bytes',
+    '%s: reuses the configured fetchAPI decoder for serializer bytes',
     async mode => {
-      class CustomTextDecoder extends TextDecoder {}
+      let constructions = 0;
+      class CustomTextDecoder extends TextDecoder {
+        constructor() {
+          super();
+          constructions++;
+        }
+      }
       const decode = jest.spyOn(CustomTextDecoder.prototype, 'decode');
       const yoga = withSerializer(() => bytes, {
         batching: mode === 'batch',
         fetchAPI: { TextDecoder: CustomTextDecoder },
       });
       const operation = { query: '{ hello }' };
-      const res = await post(
-        yoga,
-        mode === 'batch' ? [operation] : operation,
-        mode === 'event-stream' ? 'text/event-stream' : undefined,
-      );
-      expect(await res.text()).toContain(json);
+      expect(constructions).toBe(0);
+      for (let i = 0; i < 2; i++) {
+        const res = await post(
+          yoga,
+          mode === 'batch' ? [operation, operation] : operation,
+          mode === 'event-stream' ? 'text/event-stream' : undefined,
+        );
+        expect(await res.text()).toContain(json);
+      }
+      expect(constructions).toBe(1);
+      expect(decode).toHaveBeenCalledTimes(mode === 'batch' ? 4 : 2);
       expect(decode).toHaveBeenCalledWith(bytes);
     },
   );
