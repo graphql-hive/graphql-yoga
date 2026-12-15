@@ -72,7 +72,9 @@ export function getSSEProcessor(): ResultProcessor {
                 jsonStringifyResultWithoutInternals(result.value, fetchAPI),
                 fetchAPI,
               );
-              controller.enqueue(textEncoder.encode(`data: ${chunk}\n\n`));
+              // SSE clients join consecutive data lines with LF, ignoring unprefixed lines.
+              const data = chunk.replace(/\r\n|[\r\n]/g, '\ndata: ');
+              controller.enqueue(textEncoder.encode(`data: ${data}\n\n`));
             }
             if (result.done) {
               controller.enqueue(textEncoder.encode(`event: complete\n`));

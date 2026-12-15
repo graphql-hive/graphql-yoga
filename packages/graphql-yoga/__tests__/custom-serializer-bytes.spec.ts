@@ -82,11 +82,28 @@ describe('bytes serializer', () => {
     ]);
   });
 
-  it('event-stream: data line carries the JSON text', async () => {
-    const yoga = withSerializer(() => bytes);
-    const res = await post(yoga, { query: '{ hello }' }, 'text/event-stream');
-    const text = await res.text();
-    expect(text).toContain(`event: next\ndata: ${json}\n\n`);
+  describe.each(['string', 'bytes'])('event-stream with %s output', format => {
+    it('keeps compact JSON on one data line', async () => {
+      const yoga = withSerializer(() => (format === 'bytes' ? bytes : json));
+      const res = await post(yoga, { query: '{ hello }' }, 'text/event-stream');
+      expect(await res.text()).toContain(`event: next\ndata: ${json}\n\n`);
+    });
+
+    it.each(['\n', '\r', '\r\n'])('keeps JSON with %j line breaks in one event', async eol => {
+      const lines = JSON.stringify(JSON.parse(json), null, 2).split('\n');
+      const formatted = lines.join(eol + eol);
+      const yoga = withSerializer(() =>
+        format === 'bytes' ? encoder.encode(formatted) : formatted,
+      );
+      const res = await post(yoga, { query: '{ hello }' }, 'text/event-stream');
+      const event = (await res.text()).split('\n\n').find(frame => frame.startsWith('event: next'));
+      const data = event
+        ?.split('\n')
+        .filter(line => line.startsWith('data: '))
+        .map(line => line.slice(6))
+        .join('\n');
+      expect(data).toBe(lines.join('\n\n'));
+    });
   });
 
   it.each(['batch', 'event-stream'])(
