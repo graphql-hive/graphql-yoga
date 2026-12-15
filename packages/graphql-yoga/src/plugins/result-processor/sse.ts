@@ -5,7 +5,7 @@ import { fakePromise } from '@whatwg-node/server';
 import { getResponseInitByRespectingErrors } from '../../error.js';
 import type { FetchAPI, MaybeArray } from '../../types.js';
 import type { ResultProcessor, ResultProcessorInput } from '../types.js';
-import { jsonStringifyResultWithoutInternals } from './stringify.js';
+import { jsonStringifyResultWithoutInternals, serializedResultToString } from './stringify.js';
 
 export function getSSEProcessor(): ResultProcessor {
   return function processSSEResult(result: ResultProcessorInput, fetchAPI: FetchAPI): Response {
@@ -68,8 +68,13 @@ export function getSSEProcessor(): ResultProcessor {
           result => {
             if (result.value != null) {
               controller.enqueue(textEncoder.encode(`event: next\n`));
-              const chunk = jsonStringifyResultWithoutInternals(result.value);
-              controller.enqueue(textEncoder.encode(`data: ${chunk}\n\n`));
+              const chunk = serializedResultToString(
+                jsonStringifyResultWithoutInternals(result.value, fetchAPI),
+                fetchAPI,
+              );
+              // SSE clients join consecutive data lines with LF, ignoring unprefixed lines.
+              const data = chunk.replace(/\r\n|[\r\n]/g, '\ndata: ');
+              controller.enqueue(textEncoder.encode(`data: ${data}\n\n`));
             }
             if (result.done) {
               controller.enqueue(textEncoder.encode(`event: complete\n`));

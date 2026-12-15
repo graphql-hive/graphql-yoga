@@ -54,8 +54,8 @@ export function processMultipartResult(
             controller.enqueue(textEncoder.encode('Content-Type: application/json; charset=utf-8'));
             controller.enqueue(textEncoder.encode('\r\n'));
 
-            const chunk = jsonStringifyResultWithoutInternals(value);
-            const encodedChunk = textEncoder.encode(chunk);
+            const chunk = jsonStringifyResultWithoutInternals(value, fetchAPI);
+            const encodedChunk = typeof chunk === 'string' ? textEncoder.encode(chunk) : chunk;
 
             controller.enqueue(textEncoder.encode('Content-Length: ' + encodedChunk.byteLength));
             controller.enqueue(textEncoder.encode('\r\n'));
