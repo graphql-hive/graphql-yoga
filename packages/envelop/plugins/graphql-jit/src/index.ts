@@ -1,5 +1,5 @@
 import type { DocumentNode, ExecutionArgs, ExecutionResult } from 'graphql';
-import { getOperationAST } from 'graphql';
+import { getOperationAST, GraphQLError } from 'graphql';
 import type { CompiledQuery, CompilerOptions } from 'graphql-jit';
 import { compileQuery, isCompiledQuery } from 'graphql-jit';
 import type { Plugin } from '@envelop/core';
@@ -76,6 +76,15 @@ export const useGraphQlJit = (
   function getCacheEntry(args: ExecutionArgs): JITCacheEntry {
     const operation = getOperationAST(args.document, args.operationName);
     if (!operation) {
+      if (args.operationName) {
+        const result: ExecutionResult = {
+          errors: [new GraphQLError(`Unknown operation named "${args.operationName}".`)],
+        };
+        return {
+          query: () => result,
+          stringify: r => JSON.stringify(r),
+        };
+      }
       return compile(args);
     }
     const operationName = operation.name?.value ?? '';

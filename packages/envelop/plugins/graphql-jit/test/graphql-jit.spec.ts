@@ -403,20 +403,32 @@ describe('useGraphQlJit', () => {
       expect(cache.set).toHaveBeenCalledTimes(2);
     });
 
-    it('returns an error result and reports it through onError', async () => {
+    it('returns the unknown operation error without compiling, logging or calling onError', async () => {
       const onError = jest.fn();
-      const { run } = createSpiedExecutor(onError);
+      const error = jest.fn();
+      const store = new Map<string, any>();
+      const cache = {
+        get: (k: string) => store.get(k),
+        set: (k: string, v: any) => store.set(k, v),
+      };
+      const plugin = useGraphQlJit({}, { cache, onError, log: { error } as any });
+      let executeFn: (args: ExecutionArgs) => any;
+      plugin.onExecute!({
+        args: {} as ExecutionArgs,
+        setExecuteFn(fn: any) {
+          executeFn = fn;
+        },
+      } as any);
+      const document = parse(`query A { a: test } query B { b: test }`);
 
-      const result = await run('missing');
-      expect(result.data).toBeUndefined();
-      expect(result.errors).toHaveLength(1);
-      expect(onError).toHaveBeenCalledTimes(1);
-
-      await run('missing');
-      expect(onError).toHaveBeenCalledTimes(2);
-
-      await run('A');
-      expect(onError).toHaveBeenCalledTimes(2);
+      for (let i = 0; i < 3; i++) {
+        const result = await executeFn({ schema, document, operationName: 'missing' });
+        expect(result.data).toBeUndefined();
+        expect(result.errors).toHaveLength(1);
+        expect(result.errors[0].message).toBe('Unknown operation named "missing".');
+      }
+      expect(onError).not.toHaveBeenCalled();
+      expect(error).not.toHaveBeenCalled();
     });
   });
 
