@@ -17,10 +17,12 @@ import {
   getVariableValues,
   GraphQLError,
   isAbstractType,
+  isEnumType,
   isInterfaceType,
   isIntrospectionType,
   isListType,
   isObjectType,
+  isScalarType,
   isUnionType,
   Kind,
   responsePathAsArray,
@@ -82,7 +84,7 @@ export type ValidateUserFn<UserType> = (
 ) => void | GraphQLError;
 
 export const DIRECTIVE_SDL = /* GraphQL */ `
-  directive @authenticated on FIELD_DEFINITION | OBJECT | INTERFACE
+  directive @authenticated on FIELD_DEFINITION | OBJECT | INTERFACE | SCALAR | ENUM
 `;
 
 export const SKIP_AUTH_DIRECTIVE_SDL = /* GraphQL */ `
@@ -90,11 +92,13 @@ export const SKIP_AUTH_DIRECTIVE_SDL = /* GraphQL */ `
 `;
 
 export const REQUIRES_SCOPES_DIRECTIVE_SDL = /* GraphQL */ `
-  directive @requiresScopes(scopes: [[String!]!]!) on FIELD_DEFINITION | OBJECT | INTERFACE
+  directive @requiresScopes(
+    scopes: [[String!]!]!
+  ) on FIELD_DEFINITION | OBJECT | INTERFACE | SCALAR | ENUM
 `;
 
 export const POLICY_DIRECTIVE_SDL = /* GraphQL */ `
-  directive @policy(policies: [String!]!) on FIELD_DEFINITION | OBJECT | INTERFACE
+  directive @policy(policies: [String!]!) on FIELD_DEFINITION | OBJECT | INTERFACE | SCALAR | ENUM
 `;
 
 export type GenericAuthPluginOptions<
@@ -685,6 +689,45 @@ export const useGenericAuth = <
                     );
                     fieldPolicySources.push(
                       getRequirementGroups(ifaceFieldDirectives, policyDirectiveName, 'policies'),
+                    );
+                  }
+
+                  // scalars and enums can carry restrictive directives too, and every field
+                  // returning them has to satisfy those on top of the field and parent type ones.
+                  // they're folded into the type sources so custom validators see them as well.
+                  // object return types aren't included, their own fields get checked when selected.
+                  // a permissive marker (`@skipAuth`) on the return type never relaxes anything
+                  const returnType = getNamedType(field.type);
+                  if (isScalarType(returnType) || isEnumType(returnType)) {
+                    const returnTypeDirectives = getDirectiveExtensions(returnType, schema);
+                    const restrictiveDirectiveNames = [
+                      requiresScopesDirectiveName,
+                      policyDirectiveName,
+                      ...(authDirectiveIsPermissive ? [] : [authDirectiveName]),
+                    ];
+                    const restrictiveReturnTypeDirectives: typeof returnTypeDirectives = {};
+                    for (const directiveName of restrictiveDirectiveNames) {
+                      if (returnTypeDirectives[directiveName]) {
+                        restrictiveReturnTypeDirectives[directiveName] =
+                          returnTypeDirectives[directiveName];
+                      }
+                    }
+                    typeDirectives = mergeDirectiveExtensions(
+                      typeDirectives,
+                      restrictiveReturnTypeDirectives,
+                    );
+                    if (!authDirectiveIsPermissive) {
+                      typeInterfaceAuthArgs.push(returnTypeDirectives[authDirectiveName]?.[0]);
+                    }
+                    typeScopeSources.push(
+                      getRequirementGroups(
+                        returnTypeDirectives,
+                        requiresScopesDirectiveName,
+                        'scopes',
+                      ),
+                    );
+                    typePolicySources.push(
+                      getRequirementGroups(returnTypeDirectives, policyDirectiveName, 'policies'),
                     );
                   }
 

@@ -61,7 +61,7 @@ const resolvers = {
   Mutation: {
     postLink: (parent: unknown, args: { description: string; url: string }) => {
       // 1
-      let idCount = links.length
+      const idCount = links.length
 
       // 2
       const link: Link = {
@@ -83,13 +83,13 @@ const resolvers = {
 }
 ```
 
-First off, note that you're entirely removing the `Link` object type resolver map (as explained at
-the very end of the last section). They are not needed because the GraphQL server infers what they
-look like.
+The `Link` object type resolver map is still there, but as explained at the very end of the last
+section, you could remove it: the GraphQL server resolves these fields from the properties of the
+`Link` objects anyway.
 
 Also, here's what's going on with the numbered comments:
 
-1. You're adding a new integer variable that simply serves as a very rudimentary way to generate
+1. You're adding a new integer constant that simply serves as a very rudimentary way to generate
    unique IDs for newly created `Link` elements
 2. The implementation of the `postLink` resolver on the `Mutation` object type first creates a new
    `link` object, then adds it to the existing `links` array and finally returns the new `link`

@@ -1,5 +1,21 @@
 # @envelop/generic-auth
 
+## 12.0.3
+
+### Patch Changes
+
+- [#4697](https://github.com/graphql-hive/graphql-yoga/pull/4697)
+  [`acb8ad3`](https://github.com/graphql-hive/graphql-yoga/commit/acb8ad3709924a166827c5029f38fd483dd0a394)
+  Thanks [@enisdenjo](https://github.com/enisdenjo)! - Support `@authenticated`, `@requiresScopes`
+  and `@policy` on scalar and enum type definitions. Fields returning such types (including through
+  list and non-null wrappers) require the directive's conditions in addition to the ones declared on
+  the field and its parent type.
+
+- Updated dependencies
+  [[`d450b6e`](https://github.com/graphql-hive/graphql-yoga/commit/d450b6ea2acb7594dc4135c359a8989bd85ba2ba)]:
+  - @envelop/core@6.0.2
+  - @envelop/extended-validation@8.0.3
+
 ## 12.0.2
 
 ### Patch Changes

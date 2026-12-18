@@ -20,7 +20,7 @@ The first thing you need is a way to represent the comment data in the database.
 add a `Comment` type to your Prisma data model.
 
 You'll also want to add a _relation_ between the `Comment` and the existing `Link` type to express
-that `Comments`s are _posted_ on `Links`s.
+that `Comment`s are _posted_ on `Link`s.
 
 Open `prisma/schema.prisma` and add the following code, making sure to also update your existing
 `Link` model accordingly:
@@ -44,7 +44,7 @@ model Comment {
 ```
 
 Notice how you're adding a new _relation field_ called `comments` to the `Link` model that points to
-a list of `Comment` instances. The `Comment` model then has a `link` field that point's to the
+a list of `Comment` instances. The `Comment` model then has a `link` field that points to the
 associated `Link` instance.
 
 To hint this relation to Prisma, the `link` field on the `Comment` model must be annotated with
@@ -74,7 +74,7 @@ list of rows.
 ## Updating Prisma Client
 
 This is a great time to refresh your memory on the workflow we described for your project at the end
-of chapter 4!
+of chapter 6!
 
 After every change you make to the data model, you need to migrate your database and then
 re-generate Prisma Client.
@@ -83,11 +83,13 @@ In the root directory of the project, run the following command:
 
 ```sh
 npx prisma migrate dev --name "add-comment-model"
+npx prisma generate
 ```
 
-This command has now generated your second migration inside of `prisma/migrations`, and you can
-start to see how this becomes a historical record of how your database evolves over time. This
-script also runs the Prisma migration, so your new models and types are ready-to-use.
+The first command has now generated your second migration inside of `prisma/migrations`, and you can
+start to see how this becomes a historical record of how your database evolves over time. It also
+runs the Prisma migration, and the second command re-generates Prisma Client, so your new models and
+types are ready-to-use.
 
 That might feel like a lot of steps, but the workflow will become automatic by the end of this
 tutorial!
@@ -257,9 +259,10 @@ look a bit different:
       ],
       "path": ["postCommentOnLink"],
       "extensions": {
+        "code": "INTERNAL_SERVER_ERROR",
         "originalError": {
-          "message": "\nInvalid `context.prisma.comment.create()` invocation in\nhackernews/src/schema.ts:69:52\n\n   66   args: { linkId: string; body: string },\n   67   context: GraphQLContext,\n   68 ) => {\n→  69   const comment = await context.prisma.comment.create(\n  Foreign key constraint failed on the field: `foreign key`",
-          "stack": "Error: \nInvalid `context.prisma.comment.create()` invocation in\nhackernews/src/schema.ts:69:52\n\n   66   args: { linkId: string; body: string },\n   67   context: GraphQLContext,\n   68 ) => {\n→  69   const comment = await context.prisma.comment.create(\n  Foreign key constraint failed on the field: `foreign key`\n    at cb (hackernews/node_modules/@prisma/client/runtime/index.js:38703:17)\n    at PrismaClient._request (hackernews/node_modules/@prisma/client/runtime/index.js:40859:18)"
+          "message": "\nInvalid `context.prisma.comment.create()` invocation in\nhackernews/src/schema.ts:69:52\n\n   66   args: { linkId: string; body: string },\n   67   context: GraphQLContext,\n   68 ) => {\n→  69   const comment = await context.prisma.comment.create(\n  Foreign key constraint violated on the foreign key",
+          "stack": "Error: \nInvalid `context.prisma.comment.create()` invocation in\nhackernews/src/schema.ts:69:52\n\n   66   args: { linkId: string; body: string },\n   67   context: GraphQLContext,\n   68 ) => {\n→  69   const comment = await context.prisma.comment.create(\n  Foreign key constraint violated on the foreign key\n    at cb (hackernews/node_modules/@prisma/client/runtime/index.js:38703:17)\n    at PrismaClient._request (hackernews/node_modules/@prisma/client/runtime/index.js:40859:18)"
         }
       }
     }
@@ -272,7 +275,7 @@ Let's try to analyze this error:
 
 ```text
 Invalid `context.prisma.comment.create()` invocation
-Foreign key constraint failed on the field: `foreign key`
+Foreign key constraint violated on the foreign key
 ```
 
 As you might notice, Prisma is not that great at giving us a clear description of what is happening.
@@ -474,7 +477,7 @@ const resolvers = {
 
 As explained before, the first resolver function argument is always the parent argument. In the case
 of the context of a `Link` object type resolver, it is the type of the `Link` model as exported from
-the `@prisma/client` package.
+the generated Prisma Client.
 
 Within the resolver logic, we fetch all the comments that belong to the parent `Link` element by
 adding a where filter on the `linkId` for the value `parent.id`.
@@ -525,12 +528,12 @@ As an additional exercise, you can gain more hands-on experience by implementing
 `Comment.link` and `Query.link`.
 
 ```graphql
-type Comment {
-  link: Link!
-}
-
 type Query {
   link(id: ID!): Link
+}
+
+type Comment {
+  link: Link!
 }
 ```
 
@@ -538,3 +541,73 @@ Start by adding the fields to the schema definitions and then implement the actu
 
 If you are struggling check out the implementations of the previous resolvers! There is nothing new
 happening here. You can do it!
+
+<details>
+<summary>Solution</summary>
+
+Add the fields to the type definitions in `src/schema.ts`:
+
+```graphql
+type Query {
+  info: String!
+  feed: [Link!]!
+  comment(id: ID!): Comment
+  link(id: ID!): Link
+}
+
+type Comment {
+  id: ID!
+  createdAt: String!
+  body: String!
+  link: Link!
+}
+```
+
+Then add the resolvers. `Query.link` works like `Query.comment`. For `Comment.link`, the `parent` is
+the `Comment` object from Prisma, which has the `linkId` of its link. Every comment belongs to a
+link, so `findUniqueOrThrow` returns a `Link` and never `null`, as the non-null `Link!` field
+requires:
+
+```ts title="src/schema.ts"
+import type { Comment, Link } from './generated/prisma/client'
+
+const resolvers = {
+  Query: {
+    // ... other field resolver functions
+    async link(parent: unknown, args: { id: string }, context: GraphQLContext) {
+      return context.prisma.link.findUnique({
+        where: { id: parseInt(args.id) }
+      })
+    }
+  },
+  Comment: {
+    link(parent: Comment, args: {}, context: GraphQLContext) {
+      return context.prisma.link.findUniqueOrThrow({
+        where: { id: parent.linkId }
+      })
+    }
+  }
+  // ... other resolver maps ...
+}
+```
+
+Now you can go from a comment to its link and back:
+
+```graphql
+query {
+  comment(id: "1") {
+    body
+    link {
+      url
+      comments {
+        body
+      }
+    }
+  }
+}
+```
+
+The next chapters continue with the solution without the exercise, but you can keep it in your
+project.
+
+</details>

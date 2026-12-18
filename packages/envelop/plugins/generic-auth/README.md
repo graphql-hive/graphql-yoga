@@ -249,7 +249,7 @@ const getEnveloped = envelop({
 ##### Protect a field using a field or type `directive`
 
 > By default, we assume that you have the GraphQL directive definition as part of your GraphQL
-> schema (`directive @authenticated on FIELD_DEFINITION | OBJECT | INTERFACE`).
+> schema (`directive @authenticated on FIELD_DEFINITION | OBJECT | INTERFACE | SCALAR | ENUM`).
 
 Then, in your GraphQL schema SDL, you can add `@authenticated` directive to your fields, and the
 `validateUser` will get called only while resolving that specific field:
@@ -263,6 +263,11 @@ type Query {
 ```
 
 > You can apply that directive to any GraphQL `field` definition, not only to root fields.
+
+> `@authenticated`, `@requiresScopes` and `@policy` can also be applied to scalar and enum type
+> definitions. Every field returning such a type (including through list and non-null wrappers)
+> then requires the directive's conditions in addition to the ones on the field and its parent
+> type.
 
 > If you are using a different directive for authentication, you can pass `authDirectiveName`
 > configuration to customize it.
@@ -316,7 +321,9 @@ You can use `@requiresScope` directive to protect your schema based on the user'
 Here's an example of how you can use it:
 
 ```graphql
-directive @requiresScopes(scopes: [[String!]!]!) on FIELD_DEFINITION | OBJECT | INTERFACE
+directive @requiresScopes(
+  scopes: [[String!]!]!
+) on FIELD_DEFINITION | OBJECT | INTERFACE | SCALAR | ENUM
 
 type Query {
   me: User! @requiresScopes(scopes: [["read:user"]])
@@ -356,7 +363,7 @@ You can use the `@policy` directive to fetch the roles from a policy service. He
 how you can use it:
 
 ```graphql
-directive @policy(name: String!) on FIELD_DEFINITION | OBJECT | INTERFACE
+directive @policy(name: String!) on FIELD_DEFINITION | OBJECT | INTERFACE | SCALAR | ENUM
 
 type Query {
   me: User! @policy(policies: [["read:user"]])

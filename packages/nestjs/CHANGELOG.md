@@ -1,5 +1,21 @@
 # @graphql-yoga/nestjs
 
+## 5.2.0
+
+### Patch Changes
+
+- [`6ec169b`](https://github.com/graphql-hive/graphql-yoga/commit/6ec169bf30c178083a680e666ddd5d5b23f766c0)
+  Thanks [@egoodwinx](https://github.com/egoodwinx)! - Fix a security issue (GHSA-c266-vqjr-j7f8)
+  where `AbstractYogaDriver` silently forced `maskedErrors: false` whenever the developer did not
+  set the option, overriding graphql-yoga's safe-by-default error masking. This caused raw, unmasked
+  error messages (potentially including stack traces, connection strings, or other sensitive
+  details) to be sent to clients. The driver now preserves `createYoga`'s own default (masking
+  enabled) unless `maskedErrors` is explicitly set.
+
+- Updated dependencies
+  [[`69c5b3e`](https://github.com/graphql-hive/graphql-yoga/commit/69c5b3ea0cc21d15ffb73ee1b5870a48e2c595b8)]:
+  - graphql-yoga@6.2.0
+
 ## 5.1.1
 
 ### Patch Changes

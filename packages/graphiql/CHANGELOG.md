@@ -1,5 +1,15 @@
 # @graphql-yoga/graphiql
 
+## 5.0.1
+
+### Patch Changes
+
+- [#4698](https://github.com/graphql-hive/graphql-yoga/pull/4698)
+  [`11e616d`](https://github.com/graphql-hive/graphql-yoga/commit/11e616dffceefe0bdd86e7c42fe7f53b8ee04215)
+  Thanks [@enisdenjo](https://github.com/enisdenjo)! - dependencies updates:
+  - Updated dependency [`graphql@17.1.0` ↗︎](https://www.npmjs.com/package/graphql/v/17.1.0) (from
+    `17.0.2`, in `dependencies`)
+
 ## 5.0.0
 
 ### Major Changes

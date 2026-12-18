@@ -1,5 +1,13 @@
 import type { DocumentNode, ExecutionResult } from 'graphql';
-import { buildASTSchema, parse } from 'graphql';
+import {
+  buildASTSchema,
+  GraphQLEnumType,
+  GraphQLError,
+  GraphQLObjectType,
+  GraphQLScalarType,
+  GraphQLSchema,
+  parse,
+} from 'graphql';
 import { envelop, useSchema, type Plugin } from '@envelop/core';
 import { useExtendContextValuePerExecuteSubscriptionEvent } from '@envelop/execute-subscription-event';
 import { useGenericAuth } from '@envelop/generic-auth';
@@ -1278,6 +1286,307 @@ describe('Auth Directives', () => {
       );
 
       expect(seenRoles.sort()).toEqual(['A', 'B']);
+    });
+  });
+  describe('directives on scalar and enum return types', () => {
+    const returnTypeAuthDirectives = /* GraphQL */ `
+      directive @requiresScopes(scopes: [[String!]!]!) on OBJECT | FIELD_DEFINITION | SCALAR | ENUM
+
+      directive @authenticated on OBJECT | FIELD_DEFINITION | SCALAR | ENUM
+
+      directive @policy(policies: [[String!]!]!) on OBJECT | FIELD_DEFINITION | SCALAR | ENUM
+    `;
+    type User = { scope?: string[]; policies?: string[] };
+    // `denied` lacks the type's requirement but has the field scope used by `combined` (except
+    // for `@authenticated`, where no user can satisfy the field without being logged in),
+    // `allowed` lists every user that satisfies the type's requirement
+    const cases: Array<{
+      directive: string;
+      denied: User | null;
+      allowed: User[];
+    }> = [
+      {
+        directive: '@authenticated',
+        denied: null,
+        allowed: [{ scope: ['field'] }],
+      },
+      {
+        directive: '@requiresScopes(scopes: [["a", "b"], ["c"]])',
+        denied: { scope: ['field', 'a'] },
+        allowed: [{ scope: ['field', 'a', 'b'] }, { scope: ['field', 'c'] }],
+      },
+      {
+        directive: '@policy(policies: [["p", "q"], ["r"]])',
+        denied: { scope: ['field'], policies: ['p'] },
+        allowed: [
+          { scope: ['field'], policies: ['p', 'q'] },
+          { scope: ['field'], policies: ['r'] },
+        ],
+      },
+    ];
+    const kinds = [
+      {
+        kind: 'scalar',
+        definition: (directive: string) => `scalar Secret ${directive}`,
+        value: 'TOP SECRET DATA',
+      },
+      {
+        kind: 'enum',
+        definition: (directive: string) => `enum Secret ${directive} { LOW HIGH }`,
+        value: 'HIGH',
+      },
+    ];
+
+    function createReturnTypeTestkit(directive: string, kind: (typeof kinds)[number]) {
+      const resolved: string[] = [];
+      const resolve = (name: string, value: unknown) => () => {
+        resolved.push(name);
+        return value;
+      };
+      const schema = makeExecutableSchema({
+        typeDefs: /* GraphQL */ `
+          ${returnTypeAuthDirectives}
+          ${kind.definition(directive)}
+
+          type Query {
+            secret: Secret
+            secrets: [Secret!]!
+            combined: Secret @requiresScopes(scopes: [["field"]])
+            public: String
+          }
+        `,
+        resolvers: {
+          Query: {
+            secret: resolve('secret', kind.value),
+            secrets: resolve('secrets', [kind.value]),
+            combined: resolve('combined', kind.value),
+            public: resolve('public', 'PUBLIC DATA'),
+          },
+        },
+      });
+      const testkit = createTestkit(
+        [
+          useGenericAuth({
+            mode: 'protect-granular',
+            resolveUserFn: context => (context as { user?: User | null }).user,
+            extractPolicies: (user: User) => user.policies ?? [],
+            rejectUnauthenticated: false,
+          }),
+        ],
+        schema,
+      );
+      return {
+        resolved,
+        execute: async (query: string, user: User | null) =>
+          JSON.parse(JSON.stringify(await testkit.execute(parse(query), {}, { user }))),
+      };
+    }
+
+    describe.each(kinds)('on $kind types', kind => {
+      describe.each(cases)('$directive', ({ directive, denied, allowed }) => {
+        it('applies auth directives from return types', async () => {
+          const { resolved, execute } = createReturnTypeTestkit(directive, kind);
+          const result = await execute('{ secret public }', denied);
+          expect(result).toEqual({
+            data: { secret: null, public: 'PUBLIC DATA' },
+            errors: [
+              {
+                message: 'Unauthorized field or type',
+                extensions: { code: 'UNAUTHORIZED_FIELD_OR_TYPE' },
+                locations: [{ line: 1, column: 3 }],
+                path: ['secret'],
+              },
+            ],
+          });
+          expect(resolved).toEqual(['public']);
+        });
+
+        it('applies auth directives from wrapped return types', async () => {
+          const { resolved, execute } = createReturnTypeTestkit(directive, kind);
+          const result = await execute('{ secrets public }', denied);
+          expect(result.data).toEqual({ secrets: null, public: 'PUBLIC DATA' });
+          expect(result.errors).toHaveLength(1);
+          expect(result.errors[0].path).toEqual(['secrets']);
+          expect(result.errors[0].extensions.code).toBe('UNAUTHORIZED_FIELD_OR_TYPE');
+          expect(resolved).toEqual(['public']);
+        });
+
+        it('allows return types when the requirements are met', async () => {
+          for (const user of allowed) {
+            const { resolved, execute } = createReturnTypeTestkit(directive, kind);
+            const result = await execute('{ secret secrets combined public }', user);
+            expect(result).toEqual({
+              data: {
+                secret: kind.value,
+                secrets: [kind.value],
+                combined: kind.value,
+                public: 'PUBLIC DATA',
+              },
+            });
+            expect(resolved).toEqual(['secret', 'secrets', 'combined', 'public']);
+          }
+        });
+
+        it('requires both field and return type directives', async () => {
+          const { resolved, execute } = createReturnTypeTestkit(directive, kind);
+          // has the field scope but misses the return type requirement
+          const missingType = await execute('{ combined }', denied);
+          expect(missingType.data).toEqual({ combined: null });
+          expect(missingType.errors).toHaveLength(1);
+          // meets the return type requirement but misses the field scope
+          const missingField = await execute('{ combined secret }', {
+            ...allowed[0],
+            scope: allowed[0]!.scope!.filter(scope => scope !== 'field'),
+          });
+          expect(missingField.data).toEqual({ combined: null, secret: kind.value });
+          expect(missingField.errors).toHaveLength(1);
+          expect(missingField.errors[0].path).toEqual(['combined']);
+          expect(resolved).toEqual(['secret']);
+        });
+      });
+    });
+
+    it('applies auth directives from return type extensions', async () => {
+      const schema = new GraphQLSchema({
+        query: new GraphQLObjectType({
+          name: 'Query',
+          fields: {
+            secret: {
+              type: new GraphQLScalarType({
+                name: 'Secret',
+                extensions: { directives: { requiresScopes: [{ scopes: [['a']] }] } },
+              }),
+              resolve: () => 'TOP SECRET DATA',
+            },
+            level: {
+              type: new GraphQLEnumType({
+                name: 'Level',
+                values: { HIGH: {} },
+                extensions: { directives: { policy: [{ policies: [['p']] }] } },
+              }),
+              resolve: () => 'HIGH',
+            },
+          },
+        }),
+      });
+      const testkit = createTestkit(
+        [
+          useGenericAuth({
+            mode: 'protect-granular',
+            resolveUserFn: context => (context as { user?: User }).user,
+            extractPolicies: (user: User) => user.policies ?? [],
+            rejectUnauthenticated: false,
+          }),
+        ],
+        schema,
+      );
+      const denied = JSON.parse(
+        JSON.stringify(await testkit.execute(parse('{ secret level }'), {}, { user: {} })),
+      );
+      expect(denied.data).toEqual({ secret: null, level: null });
+      expect(denied.errors).toHaveLength(2);
+      const allowed = await testkit.execute(
+        parse('{ secret level }'),
+        {},
+        { user: { scope: ['a'], policies: ['p'] } },
+      );
+      expect(allowed).toEqual({ data: { secret: 'TOP SECRET DATA', level: 'HIGH' } });
+    });
+
+    it('applies custom auth directive names from return types', async () => {
+      const schema = makeExecutableSchema({
+        typeDefs: /* GraphQL */ `
+          directive @auth(role: String!) on FIELD_DEFINITION | SCALAR | ENUM
+
+          scalar Secret @auth(role: "admin")
+
+          type Query {
+            secret: Secret
+          }
+        `,
+        resolvers: { Query: { secret: () => 'TOP SECRET DATA' } },
+      });
+      const testkit = createTestkit(
+        [
+          useGenericAuth({
+            mode: 'protect-granular',
+            authDirectiveName: 'auth',
+            resolveUserFn: context => (context as { user?: { role: string } }).user,
+            rejectUnauthenticated: false,
+            validateUser: ({ user, typeAuthArgs, typeDirectives }) => {
+              expect(typeDirectives?.['auth']).toEqual([{ role: 'admin' }]);
+              if (typeAuthArgs && user?.role !== typeAuthArgs['role']) {
+                return new GraphQLError('Missing role');
+              }
+              return undefined;
+            },
+          }),
+        ],
+        schema,
+      );
+      const denied = await testkit.execute(parse('{ secret }'), {}, { user: { role: 'user' } });
+      expect(JSON.parse(JSON.stringify(denied))).toMatchObject({
+        errors: [{ message: 'Missing role' }],
+      });
+      expect(denied).not.toHaveProperty('data.secret', 'TOP SECRET DATA');
+      const allowed = await testkit.execute(parse('{ secret }'), {}, { user: { role: 'admin' } });
+      expect(allowed).toEqual({ data: { secret: 'TOP SECRET DATA' } });
+    });
+
+    it('applies return type directives to fields with a permissive directive', async () => {
+      const schema = makeExecutableSchema({
+        typeDefs: /* GraphQL */ `
+          directive @skipAuth on FIELD_DEFINITION
+          directive @requiresScopes(scopes: [[String!]!]!) on FIELD_DEFINITION | SCALAR
+
+          scalar Secret @requiresScopes(scopes: [["a"]])
+
+          type Query {
+            secret: Secret @skipAuth
+          }
+        `,
+        resolvers: { Query: { secret: () => 'TOP SECRET DATA' } },
+      });
+      const testkit = createTestkit(
+        [
+          useGenericAuth({
+            mode: 'protect-all',
+            resolveUserFn: context => (context as { user?: User }).user,
+          }),
+        ],
+        schema,
+      );
+      const denied = await testkit.execute(parse('{ secret }'), {}, { user: { scope: ['b'] } });
+      expect(JSON.parse(JSON.stringify(denied))).toMatchObject({
+        errors: [{ extensions: { code: 'UNAUTHORIZED_FIELD_OR_TYPE' } }],
+      });
+      expect(denied).not.toHaveProperty('data.secret', 'TOP SECRET DATA');
+      const allowed = await testkit.execute(parse('{ secret }'), {}, { user: { scope: ['a'] } });
+      expect(allowed).toEqual({ data: { secret: 'TOP SECRET DATA' } });
+    });
+
+    it('does not relax auth through a permissive directive on return types', async () => {
+      const schema = makeExecutableSchema({
+        typeDefs: /* GraphQL */ `
+          directive @skipAuth on FIELD_DEFINITION | SCALAR | ENUM
+
+          scalar Secret @skipAuth
+
+          type Query {
+            secret: Secret
+          }
+        `,
+        resolvers: { Query: { secret: () => 'TOP SECRET DATA' } },
+      });
+      const testkit = createTestkit(
+        [useGenericAuth({ mode: 'protect-all', resolveUserFn: () => null })],
+        schema,
+      );
+      const result = await testkit.execute(parse('{ secret }'));
+      expect(JSON.parse(JSON.stringify(result))).toMatchObject({
+        errors: [{ extensions: { code: 'UNAUTHORIZED_FIELD_OR_TYPE' } }],
+      });
+      expect(result).not.toHaveProperty('data.secret', 'TOP SECRET DATA');
     });
   });
 });

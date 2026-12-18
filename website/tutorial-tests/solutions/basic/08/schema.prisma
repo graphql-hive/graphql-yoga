@@ -1,0 +1,27 @@
+// 1
+datasource db {
+  provider = "sqlite"
+}
+
+// 2
+generator client {
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"
+}
+
+// 3
+model Link {
+  id          Int      @id @default(autoincrement())
+  createdAt   DateTime @default(now())
+  description String
+  url         String
+  comments    Comment[]
+}
+
+model Comment {
+  id        Int      @id @default(autoincrement())
+  createdAt DateTime @default(now())
+  body      String
+  link      Link     @relation(fields: [linkId], references: [id])
+  linkId    Int
+}

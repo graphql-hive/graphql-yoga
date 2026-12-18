@@ -1,5 +1,5 @@
 import { GraphQLError } from 'graphql';
-import { Prisma } from '@prisma/client';
+import { Prisma } from '../../../../generated/prisma/client';
 import { parseIntSafe } from '../../../../utils';
 import type { MutationResolvers } from '../../../types.generated';
 

@@ -1,5 +1,8 @@
-import { parse, print } from 'graphql';
+import { parse, print, type DocumentNode, type OperationDefinitionNode } from 'graphql';
 import { removeEmptyOrUnusedNodes } from '../src/utils';
+
+// graphql 17.1+ prints empty selection sets as `{}`, older versions print nothing at all
+const printBroken = (document: DocumentNode) => print(document).replace(/ \{\}/g, '').trim();
 
 it('removes inline fragment spreads that are empty', () => {
   const document = parse(/* GraphQL */ `
@@ -14,7 +17,7 @@ it('removes inline fragment spreads that are empty', () => {
   // @ts-expect-error break it
   document.definitions[0].selectionSet.selections[1].selectionSet.selections = [];
 
-  expect(print(document).trim()).toMatchInlineSnapshot(`
+  expect(printBroken(document)).toMatchInlineSnapshot(`
    "{
      name
      ... on Admin
@@ -41,14 +44,15 @@ it('empties the whole document when no fields remain', () => {
   // @ts-expect-error break it
   document.definitions[0].selectionSet.selections[0].selectionSet.selections = [];
 
-  expect(print(document).trim()).toMatchInlineSnapshot(`
+  expect(printBroken(document)).toMatchInlineSnapshot(`
    "{
      ... on Admin
    }"
   `);
 
   const sanitized = removeEmptyOrUnusedNodes(document);
-  expect(print(sanitized).trim()).toBe('');
+  // graphql 17.1+ prints an empty operation as `{}`, so check the selections instead
+  expect((sanitized.definitions[0] as OperationDefinitionNode).selectionSet.selections).toEqual([]);
 });
 
 it('removes inline fragment spreads and parent field when empty', () => {
@@ -70,7 +74,7 @@ it('removes inline fragment spreads and parent field when empty', () => {
   document.definitions[0].selectionSet.selections[1].selectionSet.selections[0].selectionSet.selections =
     [];
 
-  expect(print(document).trim()).toMatchInlineSnapshot(`
+  expect(printBroken(document)).toMatchInlineSnapshot(`
    "{
      name
      person {
@@ -103,7 +107,7 @@ it('removes fragment spreads that reference empty fragments with leftover empty 
   // @ts-expect-error break it
   document.definitions[1].selectionSet.selections = [];
 
-  expect(print(document).trim()).toMatchInlineSnapshot(`
+  expect(printBroken(document)).toMatchInlineSnapshot(`
    "{
      name
      person {
@@ -144,7 +148,7 @@ it('removes nested inline fragments and bubbles to parent field', () => {
   document.definitions[0].selectionSet.selections[0].selectionSet.selections[1].selectionSet.selections[0].selectionSet.selections[0].selectionSet.selections[0].selectionSet.selections =
     [];
 
-  expect(print(document).trim()).toMatchInlineSnapshot(`
+  expect(printBroken(document)).toMatchInlineSnapshot(`
    "{
      user {
        name
@@ -188,7 +192,7 @@ it('recursively removes fragments referencing other fragments that are empty', (
   // @ts-expect-error break it
   document.definitions[2].selectionSet.selections = [];
 
-  expect(print(document).trim()).toMatchInlineSnapshot(`
+  expect(printBroken(document)).toMatchInlineSnapshot(`
    "{
      hello
      user {
@@ -251,7 +255,7 @@ it('removes all fields referencing empty fragments', () => {
   // @ts-expect-error break it
   document.definitions[1].selectionSet.selections = [];
 
-  expect(print(document).trim()).toMatchInlineSnapshot(`
+  expect(printBroken(document)).toMatchInlineSnapshot(`
    "{
      hello
      admin {

@@ -1,0 +1,49 @@
+name: Tutorial
+env:
+  NODE_NO_WARNINGS: true
+on:
+  push:
+    branches:
+      - 'main'
+    paths:
+      - 'website/content/tutorial/**'
+      - 'website/tutorial-tests/**'
+      - '.github/workflows/tutorial.yml'
+  pull_request:
+    paths:
+      - 'website/content/tutorial/**'
+      - 'website/tutorial-tests/**'
+      - '.github/workflows/tutorial.yml'
+  schedule:
+    # the tutorial installs packages from the npm registry, run it weekly to notice breaking releases
+    - cron: '0 6 * * 1'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  tutorial:
+    name: tutorial / nodejs v${{ matrix.node-version }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        # the Node.js versions the tutorial supports
+        node-version: [22, 24, 26]
+    steps:
+      - name: Checkout Repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Install Node
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v6
+        with:
+          node-version: ${{ matrix.node-version }}
+
+      - name: Follow the tutorial
+        run: node --test --test-reporter=spec website/tutorial-tests/tutorial.test.ts

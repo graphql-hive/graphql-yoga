@@ -1,5 +1,29 @@
 ---
-title: Advanced tutorial introduction
+title: Introduction
+description:
+  Extend the HackerNews clone of the basic tutorial with authentication, real-time subscriptions and
+  sorting.
 ---
 
-TODO
+In the advanced tutorial, you'll extend the HackerNews clone you built in the
+[basic tutorial](/tutorial/basic) with features most real-world GraphQL APIs need:
+
+1. [Authentication](/tutorial/advanced/01-authentication): sign up and log in users with JSON Web
+   Tokens, find the current user of a request and protect mutations
+2. [Subscriptions](/tutorial/advanced/02-subscriptions): send new links and votes to clients in real
+   time over Server-Sent Events, and add a voting feature
+3. [Advanced Sorting](/tutorial/advanced/03-advanced-sorting): let clients choose the order of the
+   feed
+
+## Before you start
+
+The advanced chapters build on the project of the basic tutorial, and add their type definitions and
+resolvers to the `src/schema.ts` file you wrote until the
+[Filtering and Pagination](/tutorial/basic/10-filtering-and-pagination) chapter.
+
+<Callout>
+  If you moved your resolvers to separate files with GraphQL Code Generator in the [last chapter of
+  the basic tutorial](/tutorial/basic/11-setting-up-graphql-code-generator), add the new types to
+  `src/schema/base/schema.graphql` and implement the resolvers in the files codegen creates for you
+  instead.
+</Callout>
