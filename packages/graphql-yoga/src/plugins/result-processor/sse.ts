@@ -25,7 +25,24 @@ export function getSSEProcessor(): ResultProcessor {
 
     const responseInit = getResponseInitByRespectingErrors(result, headersInit, true);
 
+    // Acquired up front, not in `start`: a stream can be cancelled before `start` ever runs (the
+    // ponyfill starts lazily, on the first read), and `cancel` must still be able to release the
+    // source.
     let iterator: AsyncIterator<MaybeArray<ExecutionResult>>;
+    if (isAsyncIterable(result)) {
+      iterator = result[Symbol.asyncIterator]();
+    } else {
+      let finished = false;
+      iterator = {
+        next: () => {
+          if (finished) {
+            return fakePromise({ done: true, value: null });
+          }
+          finished = true;
+          return fakePromise({ done: false, value: result });
+        },
+      };
+    }
 
     let pingInterval: number;
     const textEncoder = new fetchAPI.TextEncoder();
@@ -46,21 +63,6 @@ export function getSSEProcessor(): ResultProcessor {
             controller.enqueue(textEncoder.encode(':\n\n'));
           }
         }, pingIntervalMs) as unknown as number;
-
-        if (isAsyncIterable(result)) {
-          iterator = result[Symbol.asyncIterator]();
-        } else {
-          let finished = false;
-          iterator = {
-            next: () => {
-              if (finished) {
-                return fakePromise({ done: true, value: null });
-              }
-              finished = true;
-              return fakePromise({ done: false, value: result });
-            },
-          };
-        }
       },
       pull(controller) {
         return handleMaybePromise(
@@ -85,7 +87,7 @@ export function getSSEProcessor(): ResultProcessor {
       },
       cancel(e) {
         clearInterval(pingInterval);
-        if (iterator?.return) {
+        if (iterator.return) {
           return handleMaybePromise(
             () => iterator.return?.(e),
             () => {},
