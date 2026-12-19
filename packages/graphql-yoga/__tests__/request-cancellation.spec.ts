@@ -275,4 +275,50 @@ describe.each(variants)('request cancellation (%s)', (_, fetchAPI) => {
       'Request aborted',
     ]);
   });
+
+  it('closes the subscription source when the response is cancelled before it was read', async () => {
+    let sourceClosed = false;
+    const schema = createSchema({
+      typeDefs: /* GraphQL */ `
+        type Query {
+          hello: String
+        }
+        type Subscription {
+          counter: Int
+        }
+      `,
+      resolvers: {
+        Subscription: {
+          counter: {
+            subscribe() {
+              const source: AsyncIterableIterator<number> = {
+                [Symbol.asyncIterator]: () => source,
+                // never yields, like a source that is waiting for an event
+                next: () => new Promise(() => {}),
+                return() {
+                  sourceClosed = true;
+                  return Promise.resolve({ done: true, value: undefined });
+                },
+              };
+              return source;
+            },
+            resolve: (value: number) => value,
+          },
+        },
+      },
+    });
+    const yoga = createYoga({ schema, fetchAPI, logging: false });
+    const response = await yoga.fetch('http://yoga/graphql', {
+      method: 'POST',
+      body: JSON.stringify({ query: 'subscription { counter }' }),
+      headers: {
+        'Content-Type': 'application/json',
+        Accept: 'text/event-stream',
+      },
+    });
+    expect(response.status).toBe(200);
+    // the client is gone before anything was read from the body
+    await response.body!.cancel();
+    expect(sourceClosed).toBe(true);
+  });
 });
