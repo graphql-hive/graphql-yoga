@@ -368,7 +368,7 @@ describe('useGraphQlJit', () => {
         set: jest.fn((k: string, v: any) => store.set(k, v)),
       };
       const plugin = useGraphQlJit({}, { cache: cache as JITCache, log: { error() {} } as any });
-      let executeFn: (args: ExecutionArgs) => any;
+      let executeFn!: (args: ExecutionArgs) => any;
       plugin.onExecute!({
         args: {} as ExecutionArgs,
         setExecuteFn(fn: any) {
@@ -412,7 +412,7 @@ describe('useGraphQlJit', () => {
         set: (k: string, v: any) => store.set(k, v),
       };
       const plugin = useGraphQlJit({}, { cache, onError, log: { error } as any });
-      let executeFn: (args: ExecutionArgs) => any;
+      let executeFn!: (args: ExecutionArgs) => any;
       plugin.onExecute!({
         args: {} as ExecutionArgs,
         setExecuteFn(fn: any) {
