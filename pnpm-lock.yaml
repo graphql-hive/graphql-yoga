@@ -1584,7 +1584,7 @@ importers:
         version: link:../../packages/graphql-yoga/dist
       koa:
         specifier: ^3.1.2
-        version: 3.1.2
+        version: 3.3.1
       supertest:
         specifier: 7.1.4
         version: 7.1.4
@@ -4025,6 +4025,7 @@ packages:
   '@apollo/composition@2.13.2':
     resolution: {integrity: sha512-E44BbSKuKkDdsNBtQzSU12D9FdggiOZzNR1TghqPjSPEyB1fl9Io1m2gMP0nkwrJUaftsBSP6ZSFF3SgYJfTVg==}
     engines: {node: '>=18'}
+    deprecated: This package is in maintenance mode and will not receive new features. Starting with Apollo Federation 2.15, composition and query planning are implemented natively in Rust (https://crates.io/crates/apollo-federation) and developed in https://github.com/apollographql/router. See https://www.apollographql.com/docs/graphos/resources/runtime-release-lifecycle for supported versions.
     peerDependencies:
       graphql: ^16.5.0
 
@@ -4037,6 +4038,7 @@ packages:
   '@apollo/federation-internals@2.13.2':
     resolution: {integrity: sha512-m9waen8iZhrzn23qkemlytqBCPoKU6AMv5k3eFYnu6yzoJ5/ONh6SMGE7CvrWsECcpnOLYOinxD19igEHm6Azw==}
     engines: {node: '>=18'}
+    deprecated: This package is in maintenance mode and will not receive new features. Starting with Apollo Federation 2.15, composition and query planning are implemented natively in Rust (https://crates.io/crates/apollo-federation) and developed in https://github.com/apollographql/router. See https://www.apollographql.com/docs/graphos/resources/runtime-release-lifecycle for supported versions.
     peerDependencies:
       graphql: ^16.5.0
 
@@ -4068,6 +4070,7 @@ packages:
   '@apollo/query-planner@2.13.2':
     resolution: {integrity: sha512-XlIz+kQg9M6aZyj5E9t9KNuptJr+uHcWdsTLq8SU1VzD//5c5qg9hUl8oz6uWGpff4rxBuSduPhuKyRguSOxIQ==}
     engines: {node: '>=14.15.0'}
+    deprecated: This package is in maintenance mode and will not receive new features. Starting with Apollo Federation 2.15, composition and query planning are implemented natively in Rust (https://crates.io/crates/apollo-federation) and developed in https://github.com/apollographql/router. See https://www.apollographql.com/docs/graphos/resources/runtime-release-lifecycle for supported versions.
     peerDependencies:
       graphql: ^16.5.0
 
@@ -10815,6 +10818,10 @@ packages:
     resolution: {integrity: sha512-PYAthTa2m2VKxuvSD3DPC/Gy+U+sOA1LAuT8mkmRuvw+NACSaeXEQ+NHcVF7rONl6qcaxV3Uuemwawk+7+SJLw==}
     engines: {node: '>= 0.6'}
 
+  accepts@1.3.9:
+    resolution: {integrity: sha512-rE953YTErUDjIGLSJLf0OXT8AsdAFY8mI6ghNtJxWLNz5LqNYWCIJ8QfIZlDQI+QtmVUOGB59UrxMVdZ1Kni9Q==}
+    engines: {node: '>= 0.6'}
+
   accepts@2.0.0:
     resolution: {integrity: sha512-5cvg6CtKwfgdmVqY1WIiXKc3Q1bkRqGLi+2W/6ao+6Y7gu/RCwRuAhGEzh5B4KlszSuTLgZYuqFqo5bImjNKng==}
     engines: {node: '>= 0.6'}
@@ -12094,8 +12101,8 @@ packages:
   cookiejar@2.1.4:
     resolution: {integrity: sha512-LDx6oHrK+PhzLKJU9j5S7/Y3jM/mUHvD/DeI1WQmJn652iPC5Y4TBzC9l+5OMOXlyTTA+SmVUPm0HQUwpD5Jqw==}
 
-  cookies@0.9.1:
-    resolution: {integrity: sha512-TG2hpqe4ELx54QER/S3HQ9SRVnQnGBtKUz5bLQWtYAQ+o6GpgMs6sYUvaiJjVxb+UXwhRhAEP3m7LbsIZ77Hmw==}
+  cookies@0.9.2:
+    resolution: {integrity: sha512-8BIbcC6tPZMv2/PD4PrB3CtKks7LmAWhA7FRZK/6/b/WJ2RUz00KCga7gq50S4/RhZ22kxefRFGgsuts0v3eoA==}
     engines: {node: '>= 0.8'}
 
   copy-file@11.1.0:
@@ -12781,6 +12788,10 @@ packages:
 
   encodeurl@2.0.0:
     resolution: {integrity: sha512-Q0n9HRi4m6JuGIV1eFlmvJB7ZEVxu93IrMyiMsGC0lrMJMWzRgx6WGquyfQgZVb31vhGgXnfmPNNXmxnOkRBrg==}
+    engines: {node: '>= 0.8'}
+
+  encodeurl@2.0.3:
+    resolution: {integrity: sha512-mIteYONiEfc4xWf2F1WXovh1c8npzS00vNeiUPdwFF+QlVJni+gNvpQltLMQhob8rew/bWWc/bGTuUr0EUGt0w==}
     engines: {node: '>= 0.8'}
 
   encoding@0.1.13:
@@ -13641,12 +13652,16 @@ packages:
     resolution: {integrity: sha512-yDYSgNMraqvnxiEXO4hi88+YZxaHC6QKzb5N84iRCTDeRO7ZALpir/lVmf/uXUhnwUr2O4HU8s/n6x+yNjQkHw==}
     engines: {node: '>= 14.17'}
 
-  form-data@2.5.6:
-    resolution: {integrity: sha512-Ogz/E85h9tlfJzpI6TuFpGcHZFhLrb9Gw8wq9v40CxSCPnv7ahKr6Xgtkn0KYCDQJ8DNn5VoMO8EXr9V5PadyA==}
+  form-data@2.5.7:
+    resolution: {integrity: sha512-UkGKfw81gQ8eixxw0+GtiWTEqJ3ZTHCxq/RrmzJP4YdYw40snDfFzP5jGd1SC9gjT3e2YuNBl2gUNZ0rma4fmw==}
     engines: {node: '>= 0.12'}
 
   form-data@4.0.6:
     resolution: {integrity: sha512-vKatAh4SlVfgbv+YtmhiRjhEMJsYpsG1Y2rMQtR+SVSbytsSD1YGzDIcrAJmdFec88u/+VoGmxnl+80gL1tRCQ==}
+    engines: {node: '>= 6'}
+
+  form-data@4.0.7:
+    resolution: {integrity: sha512-ih1mhUKO67ZUiadFzRnVmvt++G5h/Cvz2+NBUrxB9ll8z89J3sTnvxRWFXPNttCUE0+XYUnWm8zrBx2xJ89J5g==}
     engines: {node: '>= 6'}
 
   formdata-node@4.4.1:
@@ -15307,6 +15322,9 @@ packages:
   koa-compose@4.1.0:
     resolution: {integrity: sha512-8ODW8TrDuMYvXRwra/Kh7/rJo9BtOfPc6qO8eAfC80CnCvSjSl0bkRM24X6/XBBEyj0v1nRUQ1LyOy3dbqOWXw==}
 
+  koa-compose@4.3.1:
+    resolution: {integrity: sha512-g8JWvyv553ojm9N7I3v45M6FT+6iLEARFysh6e3CWXkhrqCcj3qmrdN37OhpGJ0sXtQ27y+ayDOdv1FQsq20UQ==}
+
   koa-convert@1.2.0:
     resolution: {integrity: sha512-K9XqjmEDStGX09v3oxR7t5uPRy0jqJdvodHa6wxWTHrTfDq0WUNnYTOOUZN6g8OM8oZQXprQASbiIXG2Ez8ehA==}
     engines: {node: '>= 4'}
@@ -15338,8 +15356,8 @@ packages:
     resolution: {integrity: sha512-abVWOHY6z6qSTvNtapWMAnvHS9SUiUCaQQQubClSAT9ybQPsZ6ioKcRarnownS4fMD0sXQgQ5ey8CYEuwoa1Yg==}
     engines: {node: '>= 7.6.0'}
 
-  koa@3.1.2:
-    resolution: {integrity: sha512-2LOQnFKu3m0VxpE+5sb5+BRTSKrXmNxGgxVRiKwD9s5KQB1zID/FRXhtzeV7RT1L2GVpdEEAfVuclFOMGl1ikA==}
+  koa@3.3.1:
+    resolution: {integrity: sha512-SzMFStC6+LiumxgcdTxpmQgk9W8W2Ci40fP5i7E0x1Lep7r6e6MJ52xBd5w8gkXHhpW8EFQVaLJ4bDEVERRgpA==}
     engines: {node: '>= 18'}
 
   kuler@2.0.0:
@@ -16150,8 +16168,8 @@ packages:
     resolution: {integrity: sha512-+EUsqGPLsM+j/zdChZjsnX51g4XrHFOIXwfnCVPGlQk/k5giakcKsuxCObBRu6DSm9opw/O6slWbJdghQM4bBg==}
     engines: {node: '>= 0.6'}
 
-  negotiator@0.6.4:
-    resolution: {integrity: sha512-myRT3DiWPHqho5PrJaIRyaMv2kgYf0mUVgBNOYMuCH5Ki1yEiQaf/ZJuQ62nvpc44wL5WDbTX7yGJi1Neevw8w==}
+  negotiator@0.6.5:
+    resolution: {integrity: sha512-vW9jHoEh5h9LhFq1ty5UHkTKj41A4KXFxNhGt9NjLgftg+90zM0JztED16gRa9p+b/8R36ACwBTomlsQVgXnFQ==}
     engines: {node: '>= 0.6'}
 
   negotiator@1.0.0:
@@ -16477,6 +16495,10 @@ packages:
 
   on-finished@2.4.1:
     resolution: {integrity: sha512-oVlzkg3ENAhCk2zdv7IJwd/QUD4z2RxRwpkcGY8psCVcCYZNq4wYnVWALHM+brtuJjePWiYF/ClmuDr8Ch5+kg==}
+    engines: {node: '>= 0.8'}
+
+  on-finished@2.4.2:
+    resolution: {integrity: sha512-ATWUv387i+nLD49EiDoOft5scf32Vsdz3ktrQJG9bi7jRFmaXTssvyvj1EmeKVVgvesbqUtvQQvaS2TpTukAZQ==}
     engines: {node: '>= 0.8'}
 
   on-headers@1.1.0:
@@ -17199,6 +17221,10 @@ packages:
 
   qs@6.17.1:
     resolution: {integrity: sha512-jd3COkaKVgGUW+ZHyEHCG9bH7RoaaiWuMgzsIBjUMVjLAaWGWpoUAVwljVvBHxRu/2qEHnadLGZrkutYUBPQJA==}
+    engines: {node: '>=0.6'}
+
+  qs@6.17.2:
+    resolution: {integrity: sha512-bvpC1/FAyCs9N4zOou5SfKHfyzEnDadNuspMmBKFU7enxU6Mx2DMtDhXavBs2G3SC1SpyDhJkOk5InIIMMEksw==}
     engines: {node: '>=0.6'}
 
   quansync@0.2.11:
@@ -27247,7 +27273,7 @@ snapshots:
       '@types/caseless': 0.12.5
       '@types/node': 24.10.13
       '@types/tough-cookie': 4.0.5
-      form-data: 2.5.6
+      form-data: 2.5.7
     optional: true
 
   '@types/responselike@1.0.3':
@@ -28208,6 +28234,11 @@ snapshots:
     dependencies:
       mime-types: 2.1.35
       negotiator: 0.6.3
+
+  accepts@1.3.9:
+    dependencies:
+      mime-types: 2.1.35
+      negotiator: 0.6.5
 
   accepts@2.0.0:
     dependencies:
@@ -29572,7 +29603,7 @@ snapshots:
 
   cookiejar@2.1.4: {}
 
-  cookies@0.9.1:
+  cookies@0.9.2:
     dependencies:
       depd: 2.0.0
       keygrip: 1.1.0
@@ -30158,7 +30189,7 @@ snapshots:
       get-ready: 2.0.1
       globby: 11.1.0
       is-type-of: 1.4.0
-      koa: 3.1.2
+      koa: 3.3.1
       koa-convert: 1.2.0
       node-homedir: 1.1.1
       ready-callback: 3.0.0
@@ -30392,6 +30423,8 @@ snapshots:
   enabled@2.0.0: {}
 
   encodeurl@2.0.0: {}
+
+  encodeurl@2.0.3: {}
 
   encoding@0.1.13:
     dependencies:
@@ -31767,7 +31800,7 @@ snapshots:
 
   form-data-encoder@2.1.4: {}
 
-  form-data@2.5.6:
+  form-data@2.5.7:
     dependencies:
       asynckit: 0.4.0
       combined-stream: 1.0.8
@@ -31777,6 +31810,14 @@ snapshots:
       safe-buffer: 5.2.1
 
   form-data@4.0.6:
+    dependencies:
+      asynckit: 0.4.0
+      combined-stream: 1.0.8
+      es-set-tostringtag: 2.1.0
+      hasown: 2.0.4
+      mime-types: 2.1.35
+
+  form-data@4.0.7:
     dependencies:
       asynckit: 0.4.0
       combined-stream: 1.0.8
@@ -34035,6 +34076,8 @@ snapshots:
 
   koa-compose@4.1.0: {}
 
+  koa-compose@4.3.1: {}
+
   koa-convert@1.2.0:
     dependencies:
       co: 4.6.0
@@ -34083,22 +34126,22 @@ snapshots:
     transitivePeerDependencies:
       - supports-color
 
-  koa@3.1.2:
+  koa@3.3.1:
     dependencies:
-      accepts: 1.3.8
+      accepts: 1.3.9
       content-disposition: 1.0.1
       content-type: 1.0.5
-      cookies: 0.9.1
+      cookies: 0.9.2
       delegates: 1.0.0
       destroy: 1.2.0
-      encodeurl: 2.0.0
+      encodeurl: 2.0.3
       escape-html: 1.0.3
       fresh: 0.5.2
       http-assert: 1.5.0
       http-errors: 2.0.1
-      koa-compose: 4.1.0
+      koa-compose: 4.3.1
       mime-types: 3.0.2
-      on-finished: 2.4.1
+      on-finished: 2.4.2
       parseurl: 1.3.3
       statuses: 2.0.2
       type-is: 2.1.0
@@ -34412,7 +34455,7 @@ snapshots:
       minipass-fetch: 3.0.5
       minipass-flush: 1.0.7
       minipass-pipeline: 1.2.4
-      negotiator: 0.6.4
+      negotiator: 0.6.5
       proc-log: 4.2.0
       promise-retry: 2.0.1
       ssri: 10.0.6
@@ -35147,7 +35190,7 @@ snapshots:
 
   negotiator@0.6.3: {}
 
-  negotiator@0.6.4: {}
+  negotiator@0.6.5: {}
 
   negotiator@1.0.0: {}
 
@@ -35671,6 +35714,10 @@ snapshots:
   on-exit-leak-free@2.1.2: {}
 
   on-finished@2.4.1:
+    dependencies:
+      ee-first: 1.1.1
+
+  on-finished@2.4.2:
     dependencies:
       ee-first: 1.1.1
 
@@ -36446,6 +36493,11 @@ snapshots:
       side-channel: 1.1.1
 
   qs@6.17.1:
+    dependencies:
+      es-define-property: 1.0.1
+      side-channel: 1.1.1
+
+  qs@6.17.2:
     dependencies:
       es-define-property: 1.0.1
       side-channel: 1.1.1
@@ -38107,11 +38159,11 @@ snapshots:
       '@types/qs': 6.15.1
       caseless: 0.12.0
       concat-stream: 1.6.2
-      form-data: 2.5.6
+      form-data: 2.5.7
       http-basic: 8.1.3
       http-response-object: 3.0.2
       promise: 8.3.0
-      qs: 6.17.1
+      qs: 6.17.2
 
   thenify-all@1.6.0:
     dependencies:
@@ -38903,17 +38955,17 @@ snapshots:
       formstream: 1.5.3
       mime-types: 2.1.35
       pump: 3.0.4
-      qs: 6.17.1
+      qs: 6.17.2
       type-fest: 4.41.0
       undici: 7.30.5
       ylru: 1.4.0
 
   urllib@4.9.2:
     dependencies:
-      form-data: 4.0.6
+      form-data: 4.0.7
       formstream: 1.5.3
       mime-types: 2.1.35
-      qs: 6.17.1
+      qs: 6.17.2
       type-fest: 4.41.0
       undici: 7.30.5
       ylru: 2.0.0
