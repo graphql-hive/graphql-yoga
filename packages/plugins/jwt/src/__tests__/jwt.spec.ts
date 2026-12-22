@@ -7,7 +7,7 @@ import { buildClientSchema, getIntrospectionQuery, printSchema } from 'graphql';
 import { createClient } from 'graphql-ws';
 import { useServer } from 'graphql-ws/use/ws';
 import type { Plugin } from 'graphql-yoga';
-import { createSchema, createYoga } from 'graphql-yoga';
+import { createSchema, createYoga, Logger, MemoryLogWriter } from 'graphql-yoga';
 import type { Algorithm, SignOptions } from 'jsonwebtoken';
 import jwt from 'jsonwebtoken';
 import WebSocket, { WebSocketServer } from 'ws';
@@ -526,6 +526,66 @@ describe('jwt plugin', () => {
           },
         },
       });
+    } finally {
+      jwksServer.close();
+    }
+  });
+
+  test('does not log an error when the key is missing in one provider but found in the next', async () => {
+    const jwksServer = createServer((_req, res) => {
+      res.writeHead(200, { 'Content-Type': 'application/json' });
+      res.write(
+        JSON.stringify({
+          keys: [
+            {
+              kty: 'RSA',
+              e: 'AQAB',
+              use: 'sig',
+              kid: 'other_id',
+              alg: 'RS512',
+              n: 'jllePzkDl9e0O9Vuy1_qpSPUL8RQbuHOCQknWysfHlm6QGNqiyDY46AMfpaSb45bMYQjgOoL7nboe8Q1Qaz4M33PyV-_cYm9lY2cdxE72Vd7LlLFI-4q5uPbnX0ofb1kiD47I7KOKshbq2UzLnV6CDXBr5-LMZyXKOCNCEtvEytHwdXDosveJ0BzBaEY6tdJdmitGaXrqHj365Rms14x8uU6uSXZm3ZQYB_j5oiGu-JoGIIPGPyEQ4R0lThMCxXmmplcVUkfFrsth3WhQdzlRwXMPT1myvEA8Cro4nWTPKnL_W4e1r4CT1NjMDYPbDU0zJhBei8FCeCAW8DSjd7faw',
+            },
+          ],
+        }),
+      );
+      res.end();
+    }).listen();
+
+    try {
+      const writer = new MemoryLogWriter();
+      const yoga = createYoga({
+        schema,
+        logging: new Logger({ level: 'debug', writers: [writer] }),
+        plugins: [
+          useJWT({
+            signingKeyProviders: [
+              createRemoteJwksSigningKeyProvider({
+                jwksUri: `http://localhost:${(jwksServer.address() as AddressInfo).port}`,
+              }),
+              createInlineSigningKeyProvider(JWKS_RSA512_PRIVATE_PEM),
+            ],
+          }),
+        ],
+      });
+      const response = await yoga.fetch('http://yoga/graphql', {
+        method: 'POST',
+        body,
+        headers: {
+          'content-type': 'application/json',
+          authorization: buildJWT(
+            { sub: '123' },
+            { keyid: 'test_id', key: JWKS_RSA512_PRIVATE_PEM, algorithm: 'RS256' },
+          ),
+        },
+      });
+      expect(response.status).toBe(200);
+      expect(writer.logs.filter(log => log.level === 'error')).toEqual([]);
+      expect(writer.logs).toContainEqual(
+        expect.objectContaining({
+          level: 'debug',
+          msg: 'Signing key not found in provider',
+        }),
+      );
     } finally {
       jwksServer.close();
     }
