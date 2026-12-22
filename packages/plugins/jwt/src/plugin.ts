@@ -1,6 +1,7 @@
 import { GraphQLError } from 'graphql';
 import type { FetchAPI, Logger, Plugin } from 'graphql-yoga';
 import jsonwebtoken, { type Jwt, type JwtPayload, type VerifyOptions } from 'jsonwebtoken';
+import { SigningKeyNotFoundError } from 'jwks-rsa';
 import type { MaybePromise } from '@whatwg-node/promise-helpers';
 import { handleMaybePromise } from '@whatwg-node/promise-helpers';
 import {
@@ -96,7 +97,12 @@ export function useJWT(options: JwtPluginOptions): Plugin<{
           return iterate();
         },
         e => {
-          requestLog.error({ err: e }, `Failed to fetch signing key from signing provided:`);
+          if (e instanceof SigningKeyNotFoundError) {
+            // the next provider might have it, and if none do we warn after trying them all
+            requestLog.debug({ kid }, 'Signing key not found in provider');
+          } else {
+            requestLog.error({ err: e }, `Failed to fetch signing key from signing provided:`);
+          }
           return iterate();
         },
       );
