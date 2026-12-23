@@ -1,5 +1,20 @@
 # @graphql-yoga/plugin-jwt
 
+## 4.2.1
+
+### Patch Changes
+
+- [#4705](https://github.com/graphql-hive/graphql-yoga/pull/4705)
+  [`7ada237`](https://github.com/graphql-hive/graphql-yoga/commit/7ada2376ee773381a59137497ef76c092d06678b)
+  Thanks [@enisdenjo](https://github.com/enisdenjo)! - Log at `debug` instead of `error` when a
+  signing key provider does not have the token's key, since the next provider might have it. Other
+  provider failures are still logged as errors, and a warning is still logged when no provider has
+  the key.
+
+- Updated dependencies
+  [[`ca10da0`](https://github.com/graphql-hive/graphql-yoga/commit/ca10da031293ef7b86737fbb9c4914444c68afa3)]:
+  - graphql-yoga@6.2.1
+
 ## 4.2.0
 
 ### Patch Changes

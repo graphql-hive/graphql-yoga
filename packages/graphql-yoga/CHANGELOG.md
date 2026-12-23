@@ -1,5 +1,16 @@
 # graphql-yoga
 
+## 6.2.1
+
+### Patch Changes
+
+- [#4702](https://github.com/graphql-hive/graphql-yoga/pull/4702)
+  [`ca10da0`](https://github.com/graphql-hive/graphql-yoga/commit/ca10da031293ef7b86737fbb9c4914444c68afa3)
+  Thanks [@inj-src](https://github.com/inj-src)! - Close the source of a subscription (or other
+  async iterable result) when its SSE or multipart response is cancelled before the stream started.
+  Previously the source was only acquired when the stream started, so an early cancel found nothing
+  to close and left the subscription open.
+
 ## 6.2.0
 
 ### Minor Changes
