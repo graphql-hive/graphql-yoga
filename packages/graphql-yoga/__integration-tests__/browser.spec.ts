@@ -60,6 +60,9 @@ const fakeAsyncIterable = {
   },
 };
 
+// will be called with the request signal inside `slow` resolver
+let resolveOnSlowStart: ((signal: AbortSignal) => void) | undefined;
+
 // will be registered inside `emitter` resolver
 let emitToEmitter: ((val: string) => Promise<unknown>) | null;
 let stopEmitter: (() => void) | null;
@@ -95,6 +98,13 @@ export function createTestSchema() {
         goodbye: {
           type: GraphQLString,
           resolve: () => setTimeout$(1000, 'goodbye'),
+        },
+        slow: {
+          type: GraphQLString,
+          resolve: (_root, _args, { request }) => {
+            resolveOnSlowStart?.(request.signal);
+            return setTimeout$(1000, 'slow', { signal: request.signal });
+          },
         },
         stream: {
           type: new GraphQLList(GraphQLString),
@@ -438,6 +448,21 @@ describe('browser', () => {
       await page.click(stopButtonSelector);
       await returnPromise$;
       await expect(isShowingStopButton()).resolves.toEqual(false);
+    });
+
+    test('stop button cancels the in-flight request', async () => {
+      const slowStarted$ = new Promise<AbortSignal>(resolve => {
+        resolveOnSlowStart = resolve;
+      });
+      await page.goto(`http://localhost:${port}${endpoint}?query={ slow }`);
+      await page.click('.graphiql-execute-button');
+      const requestSignal = await slowStarted$;
+      await page.click(stopButtonSelector);
+      await page.waitForSelector(playButtonSelector);
+      // wait longer than the resolver takes to respond
+      await setTimeout$(1500);
+      await expect(page.inputValue('[data-uri*="response"] textarea')).resolves.toBe('');
+      expect(requestSignal.aborted).toBe(true);
     });
 
     test('execute SSE (subscription) operation', async () => {
