@@ -1,5 +1,13 @@
 # @graphql-yoga/nestjs-federation
 
+## 5.2.1
+
+### Patch Changes
+
+- Updated dependencies []:
+  - @graphql-yoga/nestjs@5.2.1
+  - @graphql-yoga/plugin-apollo-inline-trace@4.2.1
+
 ## 5.2.0
 
 ### Patch Changes

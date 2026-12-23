@@ -1,5 +1,13 @@
 # @graphql-yoga/plugin-csrf-prevention
 
+## 4.2.1
+
+### Patch Changes
+
+- Updated dependencies
+  [[`ca10da0`](https://github.com/graphql-hive/graphql-yoga/commit/ca10da031293ef7b86737fbb9c4914444c68afa3)]:
+  - graphql-yoga@6.2.1
+
 ## 4.2.0
 
 ### Patch Changes
