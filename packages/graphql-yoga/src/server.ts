@@ -109,6 +109,15 @@ export type YogaServerOptions<TServerContext, TUserContext> = Omit<
    */
   logging?: boolean | Logger | LogLevel | undefined;
   /**
+   * Log a one-line "Request processed" summary at the `info` level after each HTTP request.
+   *
+   * Set it to `false` to drop only this summary, for example when tracing or an access log already
+   * records each request. Other logs, and the logger's level, are not affected.
+   *
+   * @default true
+   */
+  requestLogging?: boolean | undefined;
+  /**
    * Enable, disable or configure the request id.
    *
    * A request id the host integration already assigned to the native request object (e.g.
@@ -295,6 +304,7 @@ export class YogaServer<
   private onExecutionResultHooks: OnExecutionResultHook<TServerContext>[];
   private onResultProcessHooks: OnResultProcess<TServerContext>[];
   private maskedErrorsOpts: YogaMaskedErrorOpts | null;
+  private requestLogging: boolean;
   private id: string;
   /**
    * Operation type resolved for a given request, read back for the per-request summary log.
@@ -322,6 +332,7 @@ export class YogaServer<
     }
 
     this.log = createLoggerFromLogging(options?.logging);
+    this.requestLogging = options?.requestLogging ?? true;
     const configContext: YogaConfigContext = { log: this.log };
 
     const maskErrorFn: MaskError =
@@ -890,6 +901,9 @@ export class YogaServer<
           });
         })
         .then(response => {
+          if (!this.requestLogging) {
+            return response;
+          }
           log.info(
             () => ({
               method: request.method,

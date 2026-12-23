@@ -517,5 +517,55 @@ describe('logging', () => {
 
       expect(writer.logs).toEqual([]);
     });
+
+    it('does not log the summary with `requestLogging: false`, and keeps the other logs', async () => {
+      const writer = new MemoryLogWriter();
+      const logger = new Logger({ level: 'debug', writers: [writer] });
+      const yoga = createYoga({
+        logging: logger,
+        requestLogging: false,
+        schema: createSchema({
+          typeDefs: /* GraphQL */ `
+            type Query {
+              greetings: String
+            }
+          `,
+          resolvers: { Query: { greetings: () => 'hello' } },
+        }),
+      });
+
+      const response = await yoga.fetch('http://yoga/graphql?query={greetings}');
+
+      await expect(response.json()).resolves.toEqual({ data: { greetings: 'hello' } });
+      expect(writer.logs).not.toContainEqual(expect.objectContaining({ msg: 'Request processed' }));
+      expect(writer.logs).toContainEqual(
+        expect.objectContaining({
+          level: 'debug',
+          msg: 'Parsing request to extract GraphQL parameters',
+        }),
+      );
+    });
+
+    it('logs the summary with `requestLogging: true`', async () => {
+      const writer = new MemoryLogWriter();
+      const logger = new Logger({ level: 'info', writers: [writer] });
+      const yoga = createYoga({
+        logging: logger,
+        requestLogging: true,
+        schema: createSchema({
+          typeDefs: /* GraphQL */ `
+            type Query {
+              greetings: String
+            }
+          `,
+        }),
+      });
+
+      await yoga.fetch('http://yoga/graphql?query={greetings}');
+
+      expect(writer.logs).toContainEqual(
+        expect.objectContaining({ level: 'info', msg: 'Request processed' }),
+      );
+    });
   });
 });

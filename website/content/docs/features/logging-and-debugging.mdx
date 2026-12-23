@@ -26,7 +26,13 @@ Yoga uses 4 log levels `debug`, `info`, `warn` and `error`. By default, Yoga wil
 - All prior log levels
 - A one-line "Request processed" summary, logged once per HTTP request, carrying the method, path,
   `operationName` and `operationType` (or `batchedOperations` count for a batched request), the
-  response status code, the GraphQL error count and the request's duration in milliseconds
+  response status code, the GraphQL error count and the request's duration in milliseconds. Set
+  `requestLogging: false` to turn off only this summary and keep the other `info` logs:
+
+  ```ts
+  createYoga({ schema, requestLogging: false })
+  ```
+
 - Background task events, for plugins that run one (e.g.
   [`useManagedFederation`](/docs/features/apollo-federation#using-apollo-managed-federation) logs
   when a new supergraph schema is loaded, or when it's retrying after a failed load)
