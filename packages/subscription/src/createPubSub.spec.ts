@@ -235,5 +235,61 @@ describe('createPubSub', () => {
       // FixedBuffer with capacity 5 keeps all 5 values
       expect(result).toEqual([1, 2, 3, 4, 5]);
     });
+
+    it.each([
+      ['FixedBuffer', () => new FixedBuffer(3)],
+      ['SlidingBuffer', () => new SlidingBuffer(3)],
+      ['DroppingBuffer', () => new DroppingBuffer(3)],
+      ['buffer factory', () => () => new SlidingBuffer(3)],
+    ])('does not deliver values buffered in a %s to another subscription', async (_, create) => {
+      const pubSub = createPubSub<{
+        user: [id: string, payload: string];
+      }>({
+        repeaterBuffer: create(),
+      });
+
+      const alice = pubSub.subscribe('user', 'alice');
+      const bob = pubSub.subscribe('user', 'bob');
+      const aliceFirst = alice.next();
+      const bobFirst = bob.next();
+
+      pubSub.publish('user', 'alice', 'alice 1');
+      pubSub.publish('user', 'alice', 'alice 2');
+      pubSub.publish('user', 'bob', 'bob 1');
+      pubSub.publish('user', 'bob', 'bob 2');
+
+      expect((await aliceFirst).value).toBe('alice 1');
+      expect((await bobFirst).value).toBe('bob 1');
+      expect((await bob.next()).value).toBe('bob 2');
+      expect((await alice.next()).value).toBe('alice 2');
+
+      await alice.return();
+      await bob.return();
+    });
+
+    it('applies the buffer capacity to each subscription separately', async () => {
+      const pubSub = createPubSub<{
+        a: [number];
+      }>({
+        repeaterBuffer: new DroppingBuffer(2),
+      });
+
+      const sub1 = pubSub.subscribe('a');
+      const sub2 = pubSub.subscribe('a');
+      const values1 = collectAsyncIterableValues(sub1);
+      const values2 = collectAsyncIterableValues(sub2);
+
+      pubSub.publish('a', 1);
+      pubSub.publish('a', 2);
+      pubSub.publish('a', 3);
+
+      setImmediate(() => {
+        sub1.return();
+        sub2.return();
+      });
+
+      expect(await values1).toEqual([1, 2, 3]);
+      expect(await values2).toEqual([1, 2, 3]);
+    });
   });
 });
