@@ -50,8 +50,18 @@ export type ChannelPubSubConfig<TPubSubPublishArgsByKey extends PubSubPublishArg
    *   repeaterBuffer: new SlidingBuffer(256)
    * });
    * ```
+   *
+   * Every subscription gets its own buffer. A custom `RepeaterBuffer` implementation must be
+   * provided as a factory function, as an instance of it would be shared by all subscriptions.
+   *
+   * @example
+   * ```ts
+   * const pubSub = createPubSub({
+   *   repeaterBuffer: () => new MyCustomBuffer()
+   * });
+   * ```
    */
-  repeaterBuffer?: RepeaterBuffer;
+  repeaterBuffer?: RepeaterBuffer | (() => RepeaterBuffer);
 };
 
 export type PubSub<TPubSubPublishArgsByKey extends PubSubPublishArgsByKey> = {
@@ -75,6 +85,20 @@ export type PubSub<TPubSubPublishArgsByKey extends PubSubPublishArgsByKey> = {
       : MapToNull<TPubSubPublishArgsByKey[TKey][1]>
   >;
 };
+
+function createSubscriptionBuffer(
+  buffer: RepeaterBuffer | (() => RepeaterBuffer) | undefined,
+): RepeaterBuffer | undefined {
+  if (typeof buffer === 'function') {
+    return buffer();
+  }
+  // Not `instanceof`, the buffer can come from another copy of `@repeaterjs/repeater`.
+  if (buffer && '_q' in buffer && '_c' in buffer) {
+    const BufferClass = buffer.constructor as new (capacity: unknown) => RepeaterBuffer;
+    return new BufferClass(buffer._c);
+  }
+  return buffer;
+}
 
 /**
  * Utility for publishing and subscribing to events.
@@ -120,7 +144,7 @@ export const createPubSub = <TPubSubPublishArgsByKey extends PubSubPublishArgsBy
         function pubsubEventListener(event: PubSubEvent<TPubSubPublishArgsByKey, TKey>) {
           next(event.detail);
         }
-      }, repeaterBuffer);
+      }, createSubscriptionBuffer(repeaterBuffer));
     },
   };
 };
