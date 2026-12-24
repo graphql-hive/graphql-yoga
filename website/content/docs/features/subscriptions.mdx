@@ -383,7 +383,7 @@ const pubSub = createPubSub<{
   randomNumber: [randomNumber: number]
 }>()
 
-pubsub.subscribe('randomNumber')
+pubSub.subscribe('randomNumber')
 
 // This is now type-safe.
 pubSub.publish('randomNumber', 1)
@@ -555,7 +555,7 @@ based on subscription field arguments. Yoga has a few utility functions that mak
 possible.
 
 ```ts title="Example PubSub event stream transform"
-import { createPubSub, createServer, filter, map, pipe } from 'graphql-yoga'
+import { createPubSub, filter, map, pipe } from 'graphql-yoga'
 
 const pubSub = createPubSub<{
   randomNumber: [randomNumber: number]
@@ -582,7 +582,7 @@ source.return()
 
 ```ts title="Example Random number stream transform"
 import { createServer } from 'node:http'
-import { createPubSub, createSchema, createYoga } from 'graphql-yoga'
+import { createPubSub, createSchema, createYoga, filter, map, pipe } from 'graphql-yoga'
 
 const pubSub = createPubSub()
 
