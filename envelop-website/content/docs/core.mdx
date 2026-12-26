@@ -141,8 +141,9 @@ const getEnveloped = envelop({
 Prevent unexpected error messages from leaking to the GraphQL API consumers.
 
 ```ts
-import { makeExecutableSchema } from 'graphql'
-import { envelop, EnvelopError, useMaskedErrors, useSchema } from '@envelop/core'
+import { GraphQLError } from 'graphql'
+import { envelop, useMaskedErrors, useSchema } from '@envelop/core'
+import { makeExecutableSchema } from '@graphql-tools/schema'
 
 const schema = makeExecutableSchema({
   typeDefs: /* GraphQL */ `
@@ -155,15 +156,17 @@ const schema = makeExecutableSchema({
   resolvers: {
     Query: {
       something() {
-        throw new EnvelopError('Error that is propagated to the clients.')
+        throw new GraphQLError('Error that is propagated to the clients.')
       },
       somethingElse() {
         throw new Error("Unsafe error that will be masked as 'Unexpected Error.'.")
       },
       somethingSpecial() {
-        throw new EnvelopError('The error will have an extensions field.', {
-          code: 'ERR_CODE',
-          randomNumber: 123
+        throw new GraphQLError('The error will have an extensions field.', {
+          extensions: {
+            code: 'ERR_CODE',
+            randomNumber: 123
+          }
         })
       }
     }

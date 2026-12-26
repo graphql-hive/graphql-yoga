@@ -385,13 +385,13 @@ would result in the following error:
 In most GraphQL servers any thrown error or rejected promise will result in the original error
 leaking to the outside world. Some frameworks have custom logic for catching unexpected errors and
 mapping them to an unexpected error instead. With envelop this abstraction is now possible with any
-server! Just add the [`useMaskedErrors`](/plugins/use-masked-errors) plugin and throw `EnvelopError`
+server! Just add the [`useMaskedErrors`](/plugins/use-masked-errors) plugin and throw `GraphQLError`
 instances for expected errors that should leak to the outside world. You can also add custom
 extension fields that will also be sent to the clients.
 
 ```tsx
 import * as GraphQLJS from 'graphql'
-import { envelop, EnvelopError, useEngine, useMaskedErrors, useSchema } from '@envelop/core'
+import { envelop, useEngine, useMaskedErrors, useSchema } from '@envelop/core'
 import { makeExecutableSchema } from '@graphql-tools/schema'
 
 const schema = makeExecutableSchema({
@@ -405,15 +405,17 @@ const schema = makeExecutableSchema({
   resolvers: {
     Query: {
       something() {
-        throw new EnvelopError('Error that is propagated to the clients.')
+        throw new GraphQLJS.GraphQLError('Error that is propagated to the clients.')
       },
       somethingElse() {
         throw new Error("Unsafe error that will be masked as 'Unexpected Error.'.")
       },
       somethingSpecial() {
-        throw new EnvelopError('The error will have an extensions field.', {
-          code: 'ERR_CODE',
-          randomNumber: 123
+        throw new GraphQLJS.GraphQLError('The error will have an extensions field.', {
+          extensions: {
+            code: 'ERR_CODE',
+            randomNumber: 123
+          }
         })
       }
     }
