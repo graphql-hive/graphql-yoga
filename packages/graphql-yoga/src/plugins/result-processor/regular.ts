@@ -40,7 +40,8 @@ export function processRegularResult(
       ),
   );
 
-  const responseBody = jsonStringifyResultWithoutInternals(executionResult);
+  const responseBody = jsonStringifyResultWithoutInternals(executionResult, fetchAPI);
 
-  return new fetchAPI.Response(responseBody, responseInit);
+  // bytes are the UTF-8 encoded JSON text; the cast only narrows `Uint8Array<ArrayBufferLike>`
+  return new fetchAPI.Response(responseBody as BodyInit, responseInit);
 }
