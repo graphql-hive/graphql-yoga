@@ -3365,6 +3365,9 @@ importers:
       vite-plugin-monaco-editor:
         specifier: 1.1.0
         version: 1.1.0(monaco-editor@0.58.0)
+      vite-plugin-monaco-editor-esm:
+        specifier: 2.0.3
+        version: 2.0.3(monaco-editor@0.58.0)
 
   packages/graphql-yoga:
     dependencies:
@@ -19352,6 +19355,11 @@ packages:
 
   vfile@6.0.3:
     resolution: {integrity: sha512-KzIbH/9tXat2u30jf+smMwFCsno4wHVdNmzFyL+T/L3UGqqk6JKfVqOFOZEpZSHADH1k40ab6NUIXZq422ov3Q==}
+
+  vite-plugin-monaco-editor-esm@2.0.3:
+    resolution: {integrity: sha512-9nA73gcWtO+XDsLmBBQXoY4NMv6D2ZKDZHdHgVl1lfADnXEwdBPr1iL8qGqDKXGgEmYo1F12rFPEnymFe2aibA==}
+    peerDependencies:
+      monaco-editor: '>=0.33.0'
 
   vite-plugin-monaco-editor@1.1.0:
     resolution: {integrity: sha512-IvtUqZotrRoVqwT0PBBDIZPNraya3BxN/bfcNfnxZ5rkJiGcNtO5eAOWWSgT7zullIAEqQwxMU83yL9J5k7gww==}
@@ -39095,6 +39103,10 @@ snapshots:
     dependencies:
       '@types/unist': 3.0.3
       vfile-message: 4.0.3
+
+  vite-plugin-monaco-editor-esm@2.0.3(monaco-editor@0.58.0):
+    dependencies:
+      monaco-editor: 0.58.0
 
   vite-plugin-monaco-editor@1.1.0(monaco-editor@0.58.0):
     dependencies:
