@@ -62,6 +62,18 @@ jobs:
       - name: Build Packages
         run: pnpm build
 
+      - name: Bundle size report
+        continue-on-error: true
+        run: pnpm --filter cloudflare run bundle-size
+
+      - name: Upload bundle size report
+        if: always()
+        continue-on-error: true
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: bundle-size-report
+          path: examples/cloudflare-modules/dist/bundle-size-report.json
+
       - name: Typecheck
         run: pnpm run check
 
