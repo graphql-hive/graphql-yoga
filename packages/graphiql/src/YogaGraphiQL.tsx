@@ -1,12 +1,12 @@
 // @ts-expect-error - we know this exists
 import 'graphiql/style.css';
 // @ts-expect-error - we know this exists
-import '@graphiql/plugin-explorer/style.css';
+import '@graphiql/plugin-query-builder/style.css';
 import type { GraphiQLProps } from 'graphiql';
 import { GraphiQL } from 'graphiql';
 import type { DocumentNode } from 'graphql';
 import { Kind, parse } from 'graphql';
-import { explorerPlugin } from '@graphiql/plugin-explorer';
+import { QUERY_BUILDER_PLUGIN } from '@graphiql/plugin-query-builder';
 import type { Fetcher, FetcherOpts, FetcherParams } from '@graphiql/toolkit';
 import type { LoadFromUrlOptions } from '@graphql-tools/url-loader';
 import { SubscriptionProtocol, UrlLoader } from '@graphql-tools/url-loader';
@@ -140,10 +140,6 @@ export function YogaGraphiQL(props: YogaGraphiQLProps): React.ReactElement {
     };
   }, [urlLoader, endpoint, props.fetcher]) as Fetcher;
 
-  const explorer = explorerPlugin({
-    showAttribution: true,
-  });
-
   const currentUrl = new URL(location.href);
   const hasCustomDefault = props.defaultQuery != null || props.defaultTabs != null;
   const initialQueryFromUrl =
@@ -193,7 +189,7 @@ export function YogaGraphiQL(props: YogaGraphiQLProps): React.ReactElement {
       <GraphiQL
         // default values that can be override by props
         shouldPersistHeaders
-        plugins={[explorer]}
+        plugins={[QUERY_BUILDER_PLUGIN]}
         schemaDescription={true}
         inputValueDeprecation={true}
         isHeadersEditorEnabled

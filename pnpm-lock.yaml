@@ -390,7 +390,7 @@ importers:
     devDependencies:
       '@graphql-codegen/cli':
         specifier: 7.2.0
-        version: 7.2.0(@parcel/watcher@2.5.6)(@types/node@24.10.1)(crossws@0.3.5)(graphql@17.1.0)(typescript@6.0.2)
+        version: 7.2.0(@parcel/watcher@2.5.6)(@types/node@24.10.1)(graphql@17.1.0)(typescript@6.0.2)
       '@graphql-codegen/typescript':
         specifier: 6.1.0
         version: 6.1.0(graphql@17.1.0)
@@ -1495,7 +1495,7 @@ importers:
         version: 0.17.0(graphql@17.1.0)
       '@graphql-codegen/cli':
         specifier: 7.2.0
-        version: 7.2.0(@parcel/watcher@2.5.6)(@types/node@24.10.1)(crossws@0.3.5)(graphql@17.1.0)(typescript@6.0.2)
+        version: 7.2.0(@parcel/watcher@2.5.6)(@types/node@24.10.1)(graphql@17.1.0)(typescript@6.0.2)
       '@prisma/adapter-better-sqlite3':
         specifier: 7.10.1
         version: 7.10.1
@@ -2084,7 +2084,7 @@ importers:
     devDependencies:
       '@graphql-codegen/cli':
         specifier: 7.2.0
-        version: 7.2.0(@parcel/watcher@2.5.6)(@types/node@25.5.0)(crossws@0.3.5)(graphql@17.1.0)(typescript@6.0.2)
+        version: 7.2.0(@parcel/watcher@2.5.6)(@types/node@25.5.0)(graphql@17.1.0)(typescript@6.0.2)
       '@graphql-codegen/typescript':
         specifier: 6.1.0
         version: 6.1.0(graphql@17.1.0)
@@ -3322,9 +3322,9 @@ importers:
 
   packages/graphiql:
     dependencies:
-      '@graphiql/plugin-explorer':
-        specifier: 5.1.5
-        version: 5.1.5(@graphiql/react@1.3.0(@types/node@25.5.0)(@types/react-dom@19.2.3(@types/react@19.2.15))(@types/react@19.2.15)(graphql-ws@6.2.2(crossws@0.3.5)(graphql@17.1.0)(ws@8.23.3))(graphql@17.1.0)(react-dom@19.2.0(react@19.2.0))(react@19.2.0)(use-sync-external-store@1.6.0(react@19.2.0)))(graphql@17.1.0)(react-dom@19.2.0(react@19.2.0))(react@19.2.0)
+      '@graphiql/plugin-query-builder':
+        specifier: 1.0.3
+        version: 1.0.3(@graphiql/react@1.3.0(@types/node@25.5.0)(@types/react-dom@19.2.3(@types/react@19.2.15))(@types/react@19.2.15)(graphql-ws@6.2.2(crossws@0.3.5)(graphql@17.1.0)(ws@8.23.3))(graphql@17.1.0)(react-dom@19.2.0(react@19.2.0))(react@19.2.0)(use-sync-external-store@1.6.0(react@19.2.0)))(@types/node@25.5.0)(graphql-ws@6.2.2(crossws@0.3.5)(graphql@17.1.0)(ws@8.23.3))(graphql@17.1.0)(react-dom@19.2.0(react@19.2.0))(react@19.2.0)
       '@graphiql/toolkit':
         specifier: 1.2.0
         version: 1.2.0(@types/node@25.5.0)(graphql-ws@6.2.2(crossws@0.3.5)(graphql@17.1.0)(ws@8.23.3))(graphql@17.1.0)
@@ -6311,14 +6311,6 @@ packages:
     peerDependencies:
       '@graphiql/react': ^1.3.0
       graphql: ^16.11.0 || ^17.0.0
-      react: ^18 || ^19
-      react-dom: ^18 || ^19
-
-  '@graphiql/plugin-explorer@5.1.5':
-    resolution: {integrity: sha512-JzidX414tKvujkBj1q+laOOfV6H2D77SOYutNjFWMfpX2mEn0Be5iguqlBZrgZFTNfd1F9FKmK8Jc0ehOIKtiw==}
-    peerDependencies:
-      '@graphiql/react': ^0.39.0
-      graphql: ^15.5.0 || ^16.0.0 || ^17.0.0-alpha.2
       react: ^18 || ^19
       react-dom: ^18 || ^19
 
@@ -13999,13 +13991,6 @@ packages:
 
   graphemer@1.4.0:
     resolution: {integrity: sha512-EtKwoO6kxCL9WO5xipiHTZlSzBm7WLT627TqC/uVRd0HKmq8NXyebnNYxDoBi7wt8eTWrUrKXCOVaFq9x1kgag==}
-
-  graphiql-explorer@0.9.0:
-    resolution: {integrity: sha512-fZC/wsuatqiQDO2otchxriFO0LaWIo/ovF/CQJ1yOudmY0P7pzDiP+l9CEHUiWbizk3e99x6DQG4XG1VxA+d6A==}
-    peerDependencies:
-      graphql: ^0.6.0 || ^0.7.0 || ^0.8.0-b || ^0.9.0 || ^0.10.0 || ^0.11.0 || ^0.12.0 || ^0.13.0 || ^14.0.0 || ^15.0.0
-      react: ^15.6.0 || ^16.0.0
-      react-dom: ^15.6.0 || ^16.0.0
 
   graphiql@6.1.2:
     resolution: {integrity: sha512-4SknxmakjjHjCFJBSeKqQDIcdD53XVQ0qyYyn9hlntrpB4SAu6q57gAzAd6v4ZPzN/62dK8e2ICmSuDrGHxhmg==}
@@ -22442,14 +22427,6 @@ snapshots:
       - immer
       - use-sync-external-store
 
-  '@graphiql/plugin-explorer@5.1.5(@graphiql/react@1.3.0(@types/node@25.5.0)(@types/react-dom@19.2.3(@types/react@19.2.15))(@types/react@19.2.15)(graphql-ws@6.2.2(crossws@0.3.5)(graphql@17.1.0)(ws@8.23.3))(graphql@17.1.0)(react-dom@19.2.0(react@19.2.0))(react@19.2.0)(use-sync-external-store@1.6.0(react@19.2.0)))(graphql@17.1.0)(react-dom@19.2.0(react@19.2.0))(react@19.2.0)':
-    dependencies:
-      '@graphiql/react': 1.3.0(@types/node@25.5.0)(@types/react-dom@19.2.3(@types/react@19.2.15))(@types/react@19.2.15)(graphql-ws@6.2.2(crossws@0.3.5)(graphql@17.1.0)(ws@8.23.3))(graphql@17.1.0)(react-dom@19.2.0(react@19.2.0))(react@19.2.0)(use-sync-external-store@1.6.0(react@19.2.0))
-      graphiql-explorer: 0.9.0(graphql@17.1.0)(react-dom@19.2.0(react@19.2.0))(react@19.2.0)
-      graphql: 17.1.0
-      react: 19.2.0
-      react-dom: 19.2.0(react@19.2.0)
-
   '@graphiql/plugin-history@1.0.3(@graphiql/react@1.3.0(@types/node@25.5.0)(@types/react-dom@19.2.3(@types/react@19.2.15))(@types/react@19.2.15)(graphql-ws@6.2.2(crossws@0.3.5)(graphql@17.1.0)(ws@8.23.3))(graphql@17.1.0)(react-dom@19.2.0(react@19.2.0))(react@19.2.0)(use-sync-external-store@1.6.0(react@19.2.0)))(@types/node@25.5.0)(@types/react@19.2.15)(graphql-ws@6.2.2(crossws@0.3.5)(graphql@17.1.0)(ws@8.23.3))(graphql@17.1.0)(react-dom@19.2.0(react@19.2.0))(react@19.2.0)(use-sync-external-store@1.6.0(react@19.2.0))':
     dependencies:
       '@graphiql/react': 1.3.0(@types/node@25.5.0)(@types/react-dom@19.2.3(@types/react@19.2.15))(@types/react@19.2.15)(graphql-ws@6.2.2(crossws@0.3.5)(graphql@17.1.0)(ws@8.23.3))(graphql@17.1.0)(react-dom@19.2.0(react@19.2.0))(react@19.2.0)(use-sync-external-store@1.6.0(react@19.2.0))
@@ -22530,7 +22507,7 @@ snapshots:
       graphql: 17.1.0
       tslib: 2.8.1
 
-  '@graphql-codegen/cli@7.2.0(@parcel/watcher@2.5.6)(@types/node@24.10.1)(crossws@0.3.5)(graphql@17.1.0)(typescript@6.0.2)':
+  '@graphql-codegen/cli@7.2.0(@parcel/watcher@2.5.6)(@types/node@24.10.1)(graphql@17.1.0)(typescript@6.0.2)':
     dependencies:
       '@babel/generator': 7.29.1
       '@babel/template': 7.28.6
@@ -22546,7 +22523,7 @@ snapshots:
       '@graphql-tools/json-file-loader': 9.0.0(graphql@17.1.0)
       '@graphql-tools/load': 9.0.0(graphql@17.1.0)
       '@graphql-tools/merge': 10.0.0(graphql@17.1.0)
-      '@graphql-tools/url-loader': 10.0.0(@types/node@24.10.1)(crossws@0.3.5)(graphql@17.1.0)
+      '@graphql-tools/url-loader': 10.0.0(@types/node@24.10.1)(graphql@17.1.0)
       '@graphql-tools/utils': 13.1.1(graphql@17.1.0)
       '@inquirer/prompts': 7.10.1(@types/node@24.10.1)
       '@whatwg-node/fetch': 0.10.13
@@ -22555,7 +22532,7 @@ snapshots:
       debounce: 3.0.0
       detect-indent: 7.0.2
       graphql: 17.1.0
-      graphql-config: 5.1.6(@types/node@24.10.1)(crossws@0.3.5)(graphql@17.1.0)(typescript@6.0.2)
+      graphql-config: 5.1.6(@types/node@24.10.1)(graphql@17.1.0)(typescript@6.0.2)
       is-glob: 4.0.3
       jiti: 2.7.0
       json-to-pretty-yaml: 1.2.2
@@ -22581,7 +22558,7 @@ snapshots:
       - uWebSockets.js
       - utf-8-validate
 
-  '@graphql-codegen/cli@7.2.0(@parcel/watcher@2.5.6)(@types/node@25.5.0)(crossws@0.3.5)(graphql@17.1.0)(typescript@6.0.2)':
+  '@graphql-codegen/cli@7.2.0(@parcel/watcher@2.5.6)(@types/node@25.5.0)(graphql@17.1.0)(typescript@6.0.2)':
     dependencies:
       '@babel/generator': 7.29.1
       '@babel/template': 7.28.6
@@ -22606,7 +22583,7 @@ snapshots:
       debounce: 3.0.0
       detect-indent: 7.0.2
       graphql: 17.1.0
-      graphql-config: 5.1.6(@types/node@25.5.0)(crossws@0.3.5)(graphql@17.1.0)(typescript@6.0.2)
+      graphql-config: 5.1.6(@types/node@25.5.0)(graphql@17.1.0)(typescript@6.0.2)
       is-glob: 4.0.3
       jiti: 2.7.0
       json-to-pretty-yaml: 1.2.2
@@ -23084,7 +23061,7 @@ snapshots:
       graphql: 17.1.0
       tslib: 2.8.1
 
-  '@graphql-tools/url-loader@10.0.0(@types/node@24.10.1)(crossws@0.3.5)(graphql@17.1.0)':
+  '@graphql-tools/url-loader@10.0.0(@types/node@24.10.1)(graphql@17.1.0)':
     dependencies:
       '@graphql-tools/executor-graphql-ws': 3.2.0(crossws@0.3.5)(graphql@17.1.0)
       '@graphql-tools/executor-http': 3.4.1(@types/node@24.10.1)(graphql@17.1.0)
@@ -32221,12 +32198,6 @@ snapshots:
 
   graphemer@1.4.0: {}
 
-  graphiql-explorer@0.9.0(graphql@17.1.0)(react-dom@19.2.0(react@19.2.0))(react@19.2.0):
-    dependencies:
-      graphql: 17.1.0
-      react: 19.2.0
-      react-dom: 19.2.0(react@19.2.0)
-
   graphiql@6.1.2(@types/node@25.5.0)(@types/react-dom@19.2.3(@types/react@19.2.15))(@types/react@19.2.15)(graphql-ws@6.2.2(crossws@0.3.5)(graphql@17.1.0)(ws@8.23.3))(graphql@17.1.0)(react-dom@19.2.0(react@19.2.0))(react@19.2.0)(use-sync-external-store@1.6.0(react@19.2.0)):
     dependencies:
       '@graphiql/plugin-collections': 1.0.3(@graphiql/react@1.3.0(@types/node@25.5.0)(@types/react-dom@19.2.3(@types/react@19.2.15))(@types/react@19.2.15)(graphql-ws@6.2.2(crossws@0.3.5)(graphql@17.1.0)(ws@8.23.3))(graphql@17.1.0)(react-dom@19.2.0(react@19.2.0))(react@19.2.0)(use-sync-external-store@1.6.0(react@19.2.0)))(@types/node@25.5.0)(@types/react@19.2.15)(graphql-ws@6.2.2(crossws@0.3.5)(graphql@17.1.0)(ws@8.23.3))(graphql@17.1.0)(react-dom@19.2.0(react@19.2.0))(react@19.2.0)(use-sync-external-store@1.6.0(react@19.2.0))
@@ -32250,13 +32221,13 @@ snapshots:
 
   graphmatch@1.1.1: {}
 
-  graphql-config@5.1.6(@types/node@24.10.1)(crossws@0.3.5)(graphql@17.1.0)(typescript@6.0.2):
+  graphql-config@5.1.6(@types/node@24.10.1)(graphql@17.1.0)(typescript@6.0.2):
     dependencies:
       '@graphql-tools/graphql-file-loader': 9.0.0(graphql@17.1.0)
       '@graphql-tools/json-file-loader': 9.0.0(graphql@17.1.0)
       '@graphql-tools/load': 9.0.0(graphql@17.1.0)
       '@graphql-tools/merge': 10.0.0(graphql@17.1.0)
-      '@graphql-tools/url-loader': 10.0.0(@types/node@24.10.1)(crossws@0.3.5)(graphql@17.1.0)
+      '@graphql-tools/url-loader': 10.0.0(@types/node@24.10.1)(graphql@17.1.0)
       '@graphql-tools/utils': 13.1.1(graphql@17.1.0)
       cosmiconfig: 8.3.6(typescript@6.0.2)
       graphql: 17.1.0
@@ -32273,7 +32244,7 @@ snapshots:
       - uWebSockets.js
       - utf-8-validate
 
-  graphql-config@5.1.6(@types/node@25.5.0)(crossws@0.3.5)(graphql@17.1.0)(typescript@6.0.2):
+  graphql-config@5.1.6(@types/node@25.5.0)(graphql@17.1.0)(typescript@6.0.2):
     dependencies:
       '@graphql-tools/graphql-file-loader': 9.0.0(graphql@17.1.0)
       '@graphql-tools/json-file-loader': 9.0.0(graphql@17.1.0)
