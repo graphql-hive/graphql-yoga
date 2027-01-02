@@ -255,7 +255,7 @@ describe('browser', () => {
   let browser: Browser;
   let page: Page;
 
-  const playButtonSelector = `[aria-label^="Execute"]`;
+  const playButtonSelector = `[aria-label^="Run"]`;
   const stopButtonSelector = `[aria-label^="Stop"]`;
 
   let port: number;
@@ -314,35 +314,34 @@ describe('browser', () => {
     );
   });
 
-  const typeOperationText = async (text: string) => {
-    await page.type('[data-uri*="operation"] textarea', text, { delay: 300 });
-    // TODO: figure out how we can avoid this wait
-    // it is very likely that there is a delay from textarea -> react state update
+  // Monaco auto-closes brackets typed via synthetic keyboard events, which doubles up
+  // closing braces/parens when the editor starts empty. Pasting via the clipboard bypasses
+  // that bracket-matching command entirely, so the text lands exactly as given.
+  const pasteIntoEditor = async (uriSubstring: string, text: string) => {
+    await page.context().grantPermissions(['clipboard-read', 'clipboard-write']);
+    await page.evaluate(t => navigator.clipboard.writeText(t), text);
+    await page.click(`[data-uri*="${uriSubstring}"]`);
+    await page.keyboard.press('Control+A');
+    await page.keyboard.press('Control+V');
+    // it is very likely that there is a delay from the editor -> react state update
     await setTimeout$(300);
   };
 
-  const typeVariablesText = async (text: string) => {
-    await page.type('[data-uri*="variables"] textarea', text, { delay: 100 });
-    // TODO: figure out how we can avoid this wait
-    // it is very likely that there is a delay from textarea -> react state update
-    await setTimeout$(100);
-  };
+  const typeOperationText = async (text: string) => pasteIntoEditor('operation', text);
+
+  const typeVariablesText = async (text: string) => pasteIntoEditor('variables', text);
 
   const waitForResult = async (): Promise<object> => {
-    await page.waitForSelector('[data-uri*="response"] textarea');
+    await page.waitForSelector('[data-uri*="response"] .view-lines');
     await page.waitForFunction(
-      // @ts-expect-error - value is not null
-      () => !!window.document.querySelector('[data-uri*="response"] textarea')?.value?.trim(),
+      () => !!window.document.querySelector('[data-uri*="response"] .view-lines')?.textContent?.trim(),
     );
-    const resultContents = await page.evaluate(() => {
-      return (
-        window.document
-          .querySelector('[data-uri*="response"] textarea')
-          // @ts-expect-error - value is not null
-          ?.value?.trim()
-          .replaceAll('\u00A0', ' ')
-      );
-    });
+    const resultContents = await page.evaluate(() =>
+      window.document
+        .querySelector('[data-uri*="response"] .view-lines')
+        ?.textContent?.trim()
+        .replaceAll('\u00A0', ' '),
+    );
 
     return JSON.parse(resultContents!);
   };
@@ -367,14 +366,15 @@ describe('browser', () => {
     it('should show default schema docs', async () => {
       await page.goto(`http://localhost:${port}${endpoint}`);
 
-      // Click to show sidebar
+      // Click to show sidebar, then open a type from "ALL SCHEMA TYPES" to see its docs
       await showGraphiQLSidebar();
+      await page.getByText('Boolean', { exact: true }).click();
 
-      const docsElement$ = page.waitForSelector('.graphiql-markdown-description');
+      const docsElement$ = page.waitForSelector('.graphiql-doc-explorer-type-card-description');
 
       await expect(docsElement$).resolves.not.toBeNull();
       await expect(docsElement$.then(docsElement => getElementText(docsElement!))).resolves.toBe(
-        'A GraphQL schema provides a root type for each kind of operation.',
+        'The `Boolean` scalar type represents `true` or `false`.',
       );
     });
 
@@ -385,12 +385,40 @@ describe('browser', () => {
       const buttonHideEditor = await page.$('button[aria-label="Hide editor tools"]');
 
       const editorTabs = await page.evaluate(() =>
-        Array.from(document.querySelectorAll('.graphiql-editor-tools button'), e => e.textContent),
+        Array.from(
+          document.querySelectorAll('.graphiql-var-headers-strip .graphiql-segmented-control-option'),
+          e => e.textContent,
+        ),
       );
 
       expect(buttonHideEditor).not.toBeNull();
       expect(editorTabs).toContain('Variables');
       expect(editorTabs).toContain('Headers');
+    });
+
+    it('should build a query using the Query Builder plugin', async () => {
+      await page.goto(`http://localhost:${port}${endpoint}`);
+
+      await page.click('[aria-label="Show Query Builder"]');
+      await page.click('[aria-label="Toggle hello"]');
+      await setTimeout$(300);
+      await page.click('[aria-label="Toggle alwaysTrue"]');
+      await setTimeout$(300);
+
+      const opText = await page.evaluate(() =>
+        document.querySelector('[data-uri*="operation"] .view-lines')?.textContent,
+      );
+      expect(opText).toContain('hello');
+      expect(opText).toContain('alwaysTrue');
+
+      await page.click(playButtonSelector);
+      await expect(waitForResult()).resolves.toEqual({
+        data: {
+          __typename: 'Query',
+          hello: 'hello',
+          alwaysTrue: true,
+        },
+      });
     });
 
     it('execute simple query operation', async () => {
@@ -409,7 +437,7 @@ describe('browser', () => {
       await page.goto(`http://localhost:${port}${endpoint}`);
       await typeOperationText(`mutation ($number: Int!) { setFavoriteNumber(number: $number) }`);
       await typeVariablesText(`{ "number": 3 }`);
-      await page.click('.graphiql-execute-button');
+      await page.click(playButtonSelector);
       await expect(waitForResult()).resolves.toEqual({
         data: {
           setFavoriteNumber: 3,
@@ -422,7 +450,7 @@ describe('browser', () => {
       const returnPromise$ = new Promise<void>(resolve => {
         resolveOnReturn = resolve;
       });
-      await page.click('.graphiql-execute-button');
+      await page.click(playButtonSelector);
       await setTimeout$(900);
       function isShowingStopButton() {
         return page.evaluate(stopButtonSelector => {
@@ -443,7 +471,7 @@ describe('browser', () => {
     test('execute SSE (subscription) operation', async () => {
       await page.goto(`http://localhost:${port}${endpoint}`);
       await typeOperationText(`subscription { emitter }`);
-      await page.click('.graphiql-execute-button');
+      await page.click(playButtonSelector);
 
       // showing stop selector means subscription has started
       await page.waitForSelector(stopButtonSelector);
@@ -473,7 +501,7 @@ describe('browser', () => {
     test('show the query provided in the search param', async () => {
       const query = '{ alwaysTrue }';
       await page.goto(`http://localhost:${port}${endpoint}?query=${encodeURIComponent(query)}`);
-      await page.click('.graphiql-execute-button');
+      await page.click(playButtonSelector);
       await expect(waitForResult()).resolves.toEqual({
         data: {
           alwaysTrue: true,
@@ -484,7 +512,7 @@ describe('browser', () => {
     test('should show BigInt correctly', async () => {
       await page.goto(`http://localhost:${port}${endpoint}`);
       await typeOperationText(`{ bigint }`);
-      await page.click('.graphiql-execute-button');
+      await page.click(playButtonSelector);
 
       await expect(waitForResult()).resolves.toMatchObject({
         data: {
@@ -495,7 +523,7 @@ describe('browser', () => {
     test('should show live queries correctly', async () => {
       await page.goto(`http://localhost:${port}${endpoint}`);
       await typeOperationText(`query @live { liveCounter }`);
-      await page.click('.graphiql-execute-button');
+      await page.click(playButtonSelector);
 
       await setTimeout$(50);
 
@@ -509,9 +537,8 @@ describe('browser', () => {
 
       await page.waitForFunction(() => {
         const value = window.document
-          .querySelector('[data-uri*="response"] textarea')
-          // @ts-expect-error - value is not null
-          ?.value?.trim()
+          .querySelector('[data-uri*="response"] .view-lines')
+          ?.textContent?.trim()
           .replaceAll('\u00A0', ' ');
 
         return value?.includes('2');
@@ -530,7 +557,9 @@ describe('browser', () => {
     let customGraphQLEndpoint: string;
 
     const schemaWithDescription = createTestSchema();
-    schemaWithDescription.description = 'Here is the custom docs for schema';
+    const customTypeDescription = 'Here is the custom docs for schema';
+    (schemaWithDescription.getType('DeprecatedInput') as GraphQLInputObjectType).description =
+      customTypeDescription;
 
     const defaultHeader = '{"Authorization":"Bearer test-auth-header"}';
     const customServer = createServer(
@@ -567,27 +596,33 @@ describe('browser', () => {
     it('should show custom schema docs', async () => {
       await page.goto(customGraphQLEndpoint);
 
+      // Click to show sidebar, then open the custom type from "ALL SCHEMA TYPES" to see its docs
       await showGraphiQLSidebar();
-      const docsElement$ = page.waitForSelector('.graphiql-markdown-description');
+      await page.getByText('DeprecatedInput', { exact: true }).click();
+      const docsElement$ = page.waitForSelector('.graphiql-doc-explorer-type-card-description');
 
       await expect(docsElement$).resolves.not.toBeNull();
       await expect(docsElement$.then(docsElement => getElementText(docsElement!))).resolves.toBe(
-        schemaWithDescription.description,
+        customTypeDescription,
       );
     });
 
     it('should include default header', async () => {
       await page.goto(customGraphQLEndpoint);
-      await page.click('[data-name="headers"]');
-      await page.click('[data-uri*="headers"]');
-      const headerValue = await page.inputValue('[data-uri*="headers"] textarea');
+      await page.click('.graphiql-segmented-control-option:has(input[value="headers"])');
+      const headerValue = await page.evaluate(() =>
+        document
+          .querySelector('[data-uri*="headers"] .view-lines')
+          ?.textContent?.trim()
+          .replaceAll('\u00A0', ' '),
+      );
       expect(headerValue).toBe(defaultHeader);
     });
 
     it('supports input value deprecations', async () => {
       await page.goto(customGraphQLEndpoint);
-      await page.click('.graphiql-un-styled[data-index="0"]');
-      await page.click('a.graphiql-doc-explorer-type-name');
+      await page.click('[aria-label="Show Documentation Explorer"]');
+      await page.click('.graphiql-doc-explorer-schema-root-row');
       await page.getByText('Show Deprecated Fields').click();
       const deprecatedField = page.getByText('deprecatedField');
       expect(await deprecatedField.count()).toBe(1);

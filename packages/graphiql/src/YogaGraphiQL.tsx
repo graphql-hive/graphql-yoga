@@ -1,12 +1,12 @@
 // @ts-expect-error - we know this exists
 import 'graphiql/style.css';
 // @ts-expect-error - we know this exists
-import '@graphiql/plugin-explorer/style.css';
+import '@graphiql/plugin-query-builder/style.css';
 import type { GraphiQLProps } from 'graphiql';
 import { GraphiQL } from 'graphiql';
 import type { DocumentNode } from 'graphql';
 import { Kind, parse } from 'graphql';
-import { explorerPlugin } from '@graphiql/plugin-explorer';
+import { QUERY_BUILDER_PLUGIN } from '@graphiql/plugin-query-builder';
 import type { Fetcher, FetcherOpts, FetcherParams } from '@graphiql/toolkit';
 import type { LoadFromUrlOptions } from '@graphql-tools/url-loader';
 import { SubscriptionProtocol, UrlLoader } from '@graphql-tools/url-loader';
@@ -37,7 +37,7 @@ const getOperationWithFragments = (
   };
 };
 
-export type YogaGraphiQLProps = Partial<GraphiQLProps> &
+export type YogaGraphiQLProps = Partial<Omit<GraphiQLProps, 'transport' | 'brand'>> &
   Partial<Omit<LoadFromUrlOptions, 'headers'>> & {
     title?: string | React.ReactNode;
     /**
@@ -140,10 +140,6 @@ export function YogaGraphiQL(props: YogaGraphiQLProps): React.ReactElement {
     };
   }, [urlLoader, endpoint, props.fetcher]) as Fetcher;
 
-  const explorer = explorerPlugin({
-    showAttribution: true,
-  });
-
   const currentUrl = new URL(location.href);
   const hasCustomDefault = props.defaultQuery != null || props.defaultTabs != null;
   const initialQueryFromUrl =
@@ -158,12 +154,42 @@ export function YogaGraphiQL(props: YogaGraphiQLProps): React.ReactElement {
     ...otherProps
   } = props;
 
+  const brand = (
+    <div style={{ display: 'flex', alignItems: 'center' }}>
+      {typeof props?.logo === 'string' ? (
+        // if the logo is a string, then it's coming when rendering graphiql as a static page (see render-graphiql)
+        <div
+          style={{ width: 40, display: 'flex' }}
+          dangerouslySetInnerHTML={{ __html: props.logo }}
+        />
+      ) : (
+        // otherwise, it's used inside react and we can render it as a component
+        <div style={{ width: 40, display: 'flex' }}>{props?.logo || <YogaLogo />}</div>
+      )}
+      {typeof props?.title === 'string' ? (
+        // if the title is a string, then it's coming when rendering graphiql as a static page (see render-graphiql)
+        <span dangerouslySetInnerHTML={{ __html: props.title }} />
+      ) : (
+        // otherwise, it's used inside react and we can render it as a component
+        <span>
+          {props?.title || (
+            <>
+              Yoga Graph
+              <em>i</em>
+              QL
+            </>
+          )}
+        </span>
+      )}
+    </div>
+  );
+
   return (
     <div className="graphiql-container">
       <GraphiQL
         // default values that can be override by props
         shouldPersistHeaders
-        plugins={[explorer]}
+        plugins={[QUERY_BUILDER_PLUGIN]}
         schemaDescription={true}
         inputValueDeprecation={true}
         isHeadersEditorEnabled
@@ -177,38 +203,9 @@ export function YogaGraphiQL(props: YogaGraphiQLProps): React.ReactElement {
           props.onEditQuery?.(query, ast);
         }}
         {...otherProps}
+        brand={brand}
         fetcher={fetcher}
-      >
-        <GraphiQL.Logo>
-          <div style={{ display: 'flex', alignItems: 'center' }}>
-            {typeof props?.logo === 'string' ? (
-              // if the logo is a string, then it's coming when rendering graphiql as a static page (see render-graphiql)
-              <div
-                style={{ width: 40, display: 'flex' }}
-                dangerouslySetInnerHTML={{ __html: props.logo }}
-              />
-            ) : (
-              // otherwise, it's used inside react and we can render it as a component
-              <div style={{ width: 40, display: 'flex' }}>{props?.logo || <YogaLogo />}</div>
-            )}
-            {typeof props?.title === 'string' ? (
-              // if the title is a string, then it's coming when rendering graphiql as a static page (see render-graphiql)
-              <span dangerouslySetInnerHTML={{ __html: props.title }} />
-            ) : (
-              // otherwise, it's used inside react and we can render it as a component
-              <span>
-                {props?.title || (
-                  <>
-                    Yoga Graph
-                    <em>i</em>
-                    QL
-                  </>
-                )}
-              </span>
-            )}
-          </div>
-        </GraphiQL.Logo>
-      </GraphiQL>
+      />
     </div>
   );
 }
